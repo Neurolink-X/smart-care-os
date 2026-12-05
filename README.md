@@ -51,3 +51,5 @@ Auth upgrade: branded email templates, verification and resend codes, password r
 SEO and monthly care extension: canonical metadata, public sitemap, private route noindex, static service navigation, monthly quote/renewal workflow and monitoring readiness. See docs/seo-subscriptions.md. Draft 010 and monitoring schema are unapplied; feature gates default off.
 
 Workspace and PWA update: role-scoped sidebar, isolated staff queue tabs, monthly plan cards, system/light/dark theme, local app logo, browser install detection, public offline fallback and request-scoped account lookup. Fixed draft 010 delimiter; database execution remains pending. See docs/platform-audit.md.
+
+Support extension: draft 011 adds guarded complaint transitions, reopening, private audit events, in-app notifications and separately authorized refund review; no financial settlement. Hot-path indexes added; SQL unapplied. See docs/support-finance.md.
