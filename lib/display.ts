@@ -1,0 +1,4 @@
+import {services} from './care.mjs';
+export function serviceName(id:string){return services.find(s=>s.id===id)?.title??'Care service';}
+const labels:Record<string,string>={requested:'Request received',screening:'Under review',awaiting_confirmation:'Awaiting confirmation',confirmed:'Confirmed',in_progress:'In progress',incident_review:'Under review',completed:'Completed',cancelled:'Cancelled',pending:'Pending',under_review:'Under review',approved:'Approved',rejected:'Not approved',revoked:'Approval withdrawn',quoted:'Quote ready',declined:'Declined',submitted:'Submitted',reviewing:'Under review',resolved:'Resolved',charge:'Payment',refund:'Refund',earning:'Earnings',payout:'Payout',reconciled:'Verified',reversed:'Reversed'};
+export function statusName(value:string){return Object.hasOwn(labels,value)?labels[value]:'Status unavailable';}
