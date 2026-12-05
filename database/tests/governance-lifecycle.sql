@@ -1,0 +1,55 @@
+-- Disposable CI transaction: fake JWTs only in isolated test DB, never production.
+begin;
+do $$begin
+ if exists(select 1 from care_private.governance_control where enabled) then raise exception 'Unsafe governance gate';end if;
+ if has_function_privilege('anon','public.care_provision_staff(uuid,text,boolean)','EXECUTE') or has_function_privilege('anon','public.care_booking_board(text,integer)','EXECUTE') or has_function_privilege('anon','public.care_close_incident(uuid,boolean,boolean)','EXECUTE') then raise exception 'Anonymous governance allowed';end if;
+ if has_table_privilege('authenticated','care_private.governance_control','UPDATE') then raise exception 'Direct gate mutation allowed';end if;
+end$$;
+insert into auth.users(id,email_confirmed_at) values
+ ('10000000-0000-4000-8000-000000000001',now()),('10000000-0000-4000-8000-000000000002',now()),('10000000-0000-4000-8000-000000000003',now()),('10000000-0000-4000-8000-000000000004',null);
+insert into auth.sessions(id,user_id) values
+ ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001'),('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002'),('20000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000003');
+insert into public.care_accounts(id,role,active,approval_status) values ('10000000-0000-4000-8000-000000000001','super_admin',true,'approved'),('10000000-0000-4000-8000-000000000003','family',true,'approved');
+update care_private.operations_control set enabled=true;
+update care_private.governance_control set enabled=true;
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","session_id":"20000000-0000-4000-8000-000000000001","aal":"aal1"}',true);
+do $$begin
+ begin perform public.care_provision_staff('10000000-0000-4000-8000-000000000002','dispatcher',true);raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
+end$$;
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","session_id":"20000000-0000-4000-8000-000000000001","aal":"aal2"}',true);
+do $$begin
+ begin perform public.care_provision_staff('10000000-0000-4000-8000-000000000002','super_admin',true);raise exception 'UNEXPECTED';exception when others then if sqlerrm<>'Invalid staff request' then raise;end if;end;
+ begin perform public.care_provision_staff('10000000-0000-4000-8000-000000000003','admin',true);raise exception 'UNEXPECTED';exception when others then if sqlerrm<>'Existing account cannot be promoted' then raise;end if;end;
+ begin perform public.care_provision_staff('10000000-0000-4000-8000-000000000004','admin',true);raise exception 'UNEXPECTED';exception when others then if sqlerrm<>'Verified identity required' then raise;end if;end;
+ perform public.care_provision_staff('10000000-0000-4000-8000-000000000002','dispatcher',true);
+ if not exists(select 1 from public.care_account_directory('dispatcher','approved',0) where id='10000000-0000-4000-8000-000000000002') then raise exception 'Provision not visible';end if;
+ perform public.care_staff_access('10000000-0000-4000-8000-000000000002','suspend',true);
+end$$;
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000002","session_id":"20000000-0000-4000-8000-000000000002","aal":"aal2"}',true);
+do $$begin
+ begin perform public.care_booking_board(null,0);raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
+end$$;
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","session_id":"20000000-0000-4000-8000-000000000001","aal":"aal2"}',true);
+select public.care_staff_access('10000000-0000-4000-8000-000000000002','reinstate',true);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000002","session_id":"20000000-0000-4000-8000-000000000002","aal":"aal2"}',true);
+select count(*) from public.care_booking_board(null,0);
+do $$begin
+ begin perform public.care_account_directory(null,null,0);raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
+ begin perform public.care_close_incident('30000000-0000-4000-8000-000000000001',true,true);raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
+end$$;
+reset role;
+insert into public.care_requests(id,family_id,service_id,postal_code,shift,guardian_consent,status,idempotency_key,non_emergency) values
+ ('30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000003','elder-care','208001','day',false,'requested','40000000-0000-4000-8000-000000000001',true);
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000003","session_id":"20000000-0000-4000-8000-000000000003","aal":"aal1"}',true);
+do $$begin
+ begin perform public.care_booking_board(null,0);raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
+ perform public.care_withdraw_request('30000000-0000-4000-8000-000000000001',true);
+end$$;
+reset role;
+do $$begin
+ if not exists(select 1 from public.care_requests where id='30000000-0000-4000-8000-000000000001' and status='cancelled') then raise exception 'Withdrawal failed';end if;
+ if (select count(*) from public.care_audit_events where actor_id='10000000-0000-4000-8000-000000000001' and event_type='account_review')<>3 then raise exception 'Staff audit missing';end if;
+end$$;
+rollback;
