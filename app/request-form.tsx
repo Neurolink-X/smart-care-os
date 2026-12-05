@@ -20,7 +20,7 @@ export default function RequestForm(p:Props){
  const valid=monthly?!!plan&&!!monthlyPreference({service,month,hour,hours,days:visits,need}):!!dailyPreference({service,date:day,time,hours,need});
  const mode=monthly?'Monthly care':'Daily / overnight care';
  const changeStep=(n:number)=>{setStep(n);requestAnimationFrame(()=>{heading.current?.focus({preventScroll:true});heading.current?.scrollIntoView({block:'start',behavior:'instant'});});};
- function changeFrequency(value:boolean){setMonthly(value);setHours(value?'4':'2');if(value){setShift('day');setHour('9');if(!monthlyServices.includes(service)){setService('elder-care');setNeed('general');}}}
+ function changeFrequency(value:boolean){if(value===monthly)return;setMonthly(value);setHours(value?'4':'2');if(value){setShift('day');setHour('9');if(!monthlyServices.includes(service)){setService('elder-care');setNeed('general');}}}
  function changeService(value:string){setService(value);setNeed('general');if(monthly&&!monthlyServices.includes(value))changeFrequency(false);}
  function changeShift(value:'day'|'night'){setShift(value);setHour(value==='night'?'20':'9');}
  return <div className="care-wizard">
