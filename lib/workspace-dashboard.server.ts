@@ -1,0 +1,57 @@
+import 'server-only';
+import {currentAccount} from './auth/server';
+import {metricState,offerActionCount} from './workspace-dashboard.mjs';
+type Account=NonNullable<Awaited<ReturnType<typeof currentAccount>>>;
+type Result={count:number|null;error:unknown};
+type Metric={label:string;href:string;detail:string;value:number|null;state:string};
+type Recent={key:string;service:string;status:string;created:string};
+type ReadResult={data:unknown[]|null;error:unknown};
+const on=(key:string)=>process.env[key]==='true';
+const openRequests=['requested','screening','awaiting_confirmation','confirmed','in_progress','incident_review'];
+const pending=['pending','under_review'];
+export async function loadWorkspaceDashboard(a:Account){
+ const {client,user,profile}=a,role=profile.role;
+ const jobs:Promise<Metric>[]=[];
+ const add=(label:string,href:string,detail:string,enabled:boolean,read:()=>PromiseLike<Result>)=>{
+  jobs.push((async()=>{let result:Result|null=null;if(enabled){try{result=await read()}catch{result=null}}return {label,href,detail,...metricState(enabled,result)}})());
+ };
+ const ownNotice=()=>client.from('care_notifications').select('id',{count:'exact',head:true}).is('read_at',null);
+ const staff=on('CARE_STAFF_OPERATIONS_ENABLED');
+ const booking=on('CARE_BOOKING_OFFERS_ENABLED');
+ const canDispatch=['dispatcher','admin','super_admin'].includes(role);
+ const canReview=['reviewer','admin','super_admin'].includes(role);
+ const canCommerce=['admin','super_admin'].includes(role);
+ const requestCount=(statuses:string[])=>client.from('care_requests').select('id',{count:'exact',head:true}).eq('family_id',user.id).in('status',statuses);
+ if(role==='family'){
+  add('Open requests','/account/requests','Matching, review and ongoing care',true,()=>requestCount(openRequests));
+  add('Confirmed visits','/account/shifts','Confirmed care requests',true,()=>requestCount(['confirmed']));
+  add('Completed care','/account/requests?state=completed','Completed requests',true,()=>requestCount(['completed']));
+  add('Plan requests','/account/plans','Requested or quoted',true,()=>client.from('care_plan_requests').select('id',{count:'exact',head:true}).eq('family_id',user.id).in('status',['requested','quoted']));
+ }
+ if(role==='caregiver'){
+  add('Applications under review','/account/apply','Pending professional verification',true,()=>client.from('caregiver_applications').select('service_id',{count:'exact',head:true}).eq('caregiver_id',user.id).in('status',pending));
+  add('Approved categories','/account/evidence','Current verification expiry; eligibility rechecked when allocated',true,()=>client.from('caregiver_applications').select('service_id',{count:'exact',head:true}).eq('caregiver_id',user.id).eq('status','approved').gt('verification_expires_at',new Date().toISOString()));
+  add('Future availability','/account/availability','Recorded future availability windows',true,()=>client.from('care_availability').select('id',{count:'exact',head:true}).eq('caregiver_id',user.id).gte('starts_at',new Date().toISOString()));
+  add('Offers awaiting your response','/account/bookings','Among latest 50 offers',booking,async()=>{const r=await client.rpc('care_priced_offers');return {count:r.error||!Array.isArray(r.data)?null:offerActionCount(r.data),error:r.error}});
+ }
+ if(canReview)add('Verification queue','/account/staff?section=verification','Pending or under review',staff,()=>client.from('caregiver_applications').select('service_id',{count:'exact',head:true}).in('status',pending));
+ if(canDispatch){
+  add('Matching required','/account/staff?section=bookings','Requested or screening',staff,()=>client.from('care_requests').select('id',{count:'exact',head:true}).in('status',['requested','screening']));
+  add('Awaiting confirmation','/account/booking-board?state=awaiting_confirmation','Reservations and offers',staff&&on('CARE_GOVERNANCE_ENABLED'),()=>client.from('care_requests').select('id',{count:'exact',head:true}).eq('status','awaiting_confirmation'));
+  add('Active care','/account/shifts','Confirmed and in progress',staff,()=>client.from('care_requests').select('id',{count:'exact',head:true}).in('status',['confirmed','in_progress']));
+  add('Incident review','/account/booking-board?state=incident_review','Requires responsible staff review',staff&&on('CARE_GOVERNANCE_ENABLED'),()=>client.from('care_requests').select('id',{count:'exact',head:true}).eq('status','incident_review'));
+  add('Support queue','/account/staff?section=support','Submitted or reviewing',staff,()=>client.from('care_feedback').select('id',{count:'exact',head:true}).in('status',['submitted','reviewing']));
+ }
+ if(canCommerce)add('Monthly quote requests','/account/subscriptions','Requested or quoted monthly plans',on('CARE_SUBSCRIPTIONS_ENABLED')&&staff,()=>client.from('care_plan_requests').select('id',{count:'exact',head:true}).in('plan_id',['baby-month','elder-month']).in('status',['requested','quoted']));
+ if(role==='super_admin')add('Pending access approvals','/account/access-review','Up to 100 pending accounts returned by existing RPC',staff,async()=>{const r=await client.rpc('care_pending_accounts');return {count:r.error||!Array.isArray(r.data)?null:r.data.length,error:r.error}});
+ add('Unread notifications','/account/notifications','Account updates',true,ownNotice);
+ let recent:Recent[]=[];let recentError=false;
+ const recentJob=(async()=>{
+  try{
+   if(role==='family'){const r=await client.from('care_requests').select('id,service_id,status,created_at').eq('family_id',user.id).order('created_at',{ascending:false}).limit(5);recentError=!!r.error;recent=(r.data??[]).map(x=>({key:x.id,service:x.service_id,status:x.status,created:x.created_at}));}
+   if(role==='caregiver'){const r=await client.from('caregiver_applications').select('service_id,status,created_at').eq('caregiver_id',user.id).order('created_at',{ascending:false}).limit(5);recentError=!!r.error;recent=(r.data??[]).map(x=>({key:x.service_id,service:x.service_id,status:x.status,created:x.created_at}));}
+  }catch{recentError=true}
+ })();
+ const [metrics]=await Promise.all([Promise.all(jobs),recentJob]);
+ return {metrics,recent,recentError,operationsOpen:role==='family'||role==='caregiver'?on('CARE_INTAKE_ENABLED'):staff};
+}

@@ -1,25 +1,27 @@
 'use server';
 import {redirect} from 'next/navigation';
 import {currentAccount} from '../../lib/auth/server';
+import {careDestination} from '../../lib/care-continuation.mjs';
 import {requestPayload,applicationPayload} from '../../lib/intake.mjs';
 import {revalidatePath} from 'next/cache';
 export async function submitCareRequest(form:FormData){
   const account=await currentAccount();
   if(!account||account.profile.role!=='family')redirect('/account');
   if(process.env.CARE_INTAKE_ENABLED!=='true')redirect('/account/new-request?status=disabled');
+  const next=careDestination({service:form.get('serviceId'),shift:form.get('shift')});
   const parsed=requestPayload({serviceId:form.get('serviceId'),postalCode:form.get('postalCode'),shift:form.get('shift'),guardianConsent:form.get('guardianConsent')==='on',emergency:form.get('notEmergency')!=='on',idempotencyKey:form.get('idempotencyKey')});
-  if(!parsed.ok||!parsed.value)redirect('/account/new-request?status=invalid');
+  if(!parsed.ok||!parsed.value)redirect(next?next+'&status=invalid':'/account/new-request?status=invalid');
   const v=parsed.value;
   const row={family_id:account.user.id,service_id:v.serviceId,postal_code:v.postalCode,shift:v.shift,guardian_consent:v.guardianConsent,non_emergency:true,idempotency_key:v.idempotencyKey};
   const {error}=await account.client.from('care_requests').insert(row);
   if(error){
     if(error.code==='23505'){
       const {data:existing}=await account.client.from('care_requests').select('id,service_id,postal_code,shift,guardian_consent').eq('family_id',account.user.id).eq('idempotency_key',v.idempotencyKey).maybeSingle();
-      if(existing&&existing.service_id===v.serviceId&&existing.postal_code===v.postalCode&&existing.shift===v.shift&&existing.guardian_consent===v.guardianConsent){revalidatePath('/account');redirect('/account');}
+      if(existing&&existing.service_id===v.serviceId&&existing.postal_code===v.postalCode&&existing.shift===v.shift&&existing.guardian_consent===v.guardianConsent){revalidatePath('/account');redirect('/account/requests?status=created');}
     }
-    redirect('/account/new-request?status=failed');
+    redirect(next?next+'&status=failed':'/account/new-request?status=failed');
   }
-  revalidatePath('/account');redirect('/account');
+  revalidatePath('/account');redirect('/account/requests?status=created');
 }
 export async function submitCareApplication(form:FormData){
   const account=await currentAccount();
