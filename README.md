@@ -38,3 +38,5 @@ Six original local vector illustrations integrated into home, service detail and
 Staff transactions extension: draft 006, approval/rejection forms and guarded provisional shift reservation. Both feature switches remain off; SQL is unapplied. No actual caregiver verification, booking confirmation or payment is represented. See docs/staff-transaction-rollout.md.
 
 Booking offers extension: draft 007 provides role-specific quote views, independent acceptance, decline, pre-confirmation cancellation and replacement requeue. All booking controls remain off. Final confirmation, scheduled expiry, secure evidence review and actual payment are pending. See docs/booking-offers.md.
+
+Pricing/lifecycle extension: versioned local rate cards and automatic price calculation, private cost structure, staff confirmation, check-in, completion, pre-start cancellation and incident review. Draft 008 is unapplied; no rates seeded or payments enabled. See docs/pricing-lifecycle.md.

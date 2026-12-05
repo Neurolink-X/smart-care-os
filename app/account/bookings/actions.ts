@@ -7,9 +7,9 @@ export async function publishOffer(f:FormData){
  if(process.env.CARE_BOOKING_OFFERS_ENABLED!=='true')redirect('/account/staff?status=disabled');
  const {data:mfa,error:mfaError}=await a.client.auth.mfa.getAuthenticatorAssuranceLevel();
  if(mfaError||mfa?.currentLevel!=='aal2')redirect('/account/staff?status=disabled');
- const v=offerInput({request:f.get('request'),price:f.get('price'),pay:f.get('pay'),name:f.get('name'),scope:f.get('scope'),reviewed:f.get('reviewed')==='on'});
+ const v=offerInput({request:f.get('request'),price:'0.01',pay:'0.01',name:f.get('name'),scope:f.get('scope'),reviewed:f.get('reviewed')==='on'});
  if(!v)redirect('/account/staff?status=invalid');
- const {error}=await a.client.rpc('care_publish_offer',{p_request:v.request,p_price:v.price,p_pay:v.pay,p_name:v.name,p_scope:v.scope});
+ const {error}=await a.client.rpc('care_publish_priced',{p_request:v.request,p_name:v.name,p_scope:v.scope});
  redirect('/account/staff?status='+(error?'failed':'saved'));
 }
 export async function respondOffer(f:FormData){

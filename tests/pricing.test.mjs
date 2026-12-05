@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {calculateQuote,rateInput,lifecycleInput} from '../lib/pricing.mjs';
+const rate={hourly:10000,minimum:50000,overhead:1000,margin:2000,tax:0};
+test('minimum pay and margin not markup',()=>{assert.deepEqual(calculateQuote(rate,60),{pay:50000,subtotal:68750,tax:0,total:68750});assert.equal(calculateQuote(rate,480).total,110000);});
+test('tax rounding and no negative pay or excessive duration',()=>{assert.equal(calculateQuote({...rate,tax:1800},480).total,129800);assert.equal(calculateQuote(rate,721),null);assert.equal(calculateQuote({...rate,margin:10000},60),null);});
+test('rates require local approval and explicit tax input',()=>{const r={pin:'208001',service:'baby-care',shift:'day',hourly:'100',minimum:'500',overhead:'10',margin:'20',tax:'0',approved:true};assert.ok(rateInput(r));assert.equal(rateInput({...r,approved:false}),null);assert.equal(rateInput({...r,tax:''}),null);});
+test('lifecycle requires attestation and known action',()=>{const r={request:'beaa7ff2-9d21-4ec8-bc4b-0ad12d201f90',action:'confirm',attested:true};assert.ok(lifecycleInput(r));assert.equal(lifecycleInput({...r,attested:false}),null);assert.equal(lifecycleInput({...r,action:'pay'}),null);});
