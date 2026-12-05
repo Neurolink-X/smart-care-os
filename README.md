@@ -55,3 +55,5 @@ Workspace and PWA update: role-scoped sidebar, isolated staff queue tabs, monthl
 Support extension: draft 011 adds guarded complaint transitions, reopening, private audit events, in-app notifications and separately authorized refund review; no financial settlement. Hot-path indexes added; SQL unapplied. See docs/support-finance.md.
 
 Verification extension: draft 012 private evidence intake/quarantine, trusted scan gate, reviewer acceptance, approval prerequisite, expiry queue, credential revocation and invalid-reservation replacement. Storage and scanner not configured. See docs/evidence-rollout.md.
+
+Renewal extension: initial staff TOTP enrollment, gated credential reapplication, owner-scoped read status and deduplicated in-app reminder generator. Draft 013 and scheduler not activated; no email or payment automation. See docs/renewal-mfa-release.md.

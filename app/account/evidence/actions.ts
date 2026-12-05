@@ -39,3 +39,8 @@ export async function requeueReservation(f:FormData){
  if(typeof id!=='string'||!uuid.test(id)||f.get('reviewed')!=='on')redirect('/account/staff?section=bookings&status=invalid');
  const r=await a.client.rpc('care_requeue_invalid_reservation',{p_request:id});redirect('/account/staff?section=bookings&status='+(r.error?'failed':'saved'));
 }
+
+export async function beginRenewal(f:FormData){
+ const a=await access(['caregiver']);const service=f.get('service');if(typeof service!=='string'||!services.some(s=>s.id===service)||f.get('reviewed')!=='on')redirect(root+'invalid');
+ const r=await a.client.rpc('care_begin_credential_renewal',{p_service:service});redirect(root+(r.error?'renewal_blocked':'saved'));
+}
