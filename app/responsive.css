@@ -127,3 +127,5 @@ body { font-family: var(--daykin-body-font); line-height: 1.55; }
  .workspace-content .care-account-request{background:transparent;padding:0;gap:12px}
  .workspace-content .care-account-request .form{border:1px solid var(--border);padding:16px}
 }
+
+.address-picker{min-width:0;width:100%;border:1px solid var(--border);border-radius:12px;padding:12px;display:grid;gap:8px}.address-picker legend{font-weight:700;padding:0 5px}.address-picker select{width:100%;min-width:0}.address-picker .note{font-size:13px;margin:0}.address-picker a{font-weight:650;padding:6px 0;overflow-wrap:anywhere}

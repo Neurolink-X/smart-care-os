@@ -89,4 +89,32 @@ begin
 end$$;
 revoke all on function care_private.address_actor(),care_private.bind_service_address(),public.care_my_addresses(),public.care_save_address(text,text,text,text,text,text,text,text,text),public.care_archive_address(uuid),public.care_visit_address(uuid) from public,anon,authenticated;
 grant execute on function public.care_my_addresses(),public.care_save_address(text,text,text,text,text,text,text,text,text),public.care_archive_address(uuid),public.care_visit_address(uuid) to authenticated;
+-- Offer-scoped access avoids exposing request identifiers on worker lists.
+create function public.care_offer_address(p_offer uuid) returns table(label text,contact_name text,phone text,line1 text,locality text,landmark text,city text,state text,postal_code text) language plpgsql security definer set search_path='' as $
+declare actor uuid; o public.care_booking_offers%rowtype; actor_role text;
+begin
+ actor:=care_private.require_booking_actor();
+ select role into actor_role from public.care_accounts where id=actor and active and approval_status='approved';
+ select * into o from public.care_booking_offers where id=p_offer;
+ if not found or actor_role is null then raise exception 'Access denied' using errcode='42501';end if;
+ if actor_role='family' and o.family_id=actor then null;
+ elsif actor_role='caregiver' and o.caregiver_id=actor and o.lifecycle_status in ('confirmed','in_progress') and exists(select 1 from public.care_assignments a where a.id=o.assignment_id and a.caregiver_id=actor and a.status in ('confirmed','in_progress')) then null;
+ elsif actor_role in ('dispatcher','admin','super_admin') then perform care_private.require_staff(array['dispatcher','admin','super_admin']);
+ else raise exception 'Access denied' using errcode='42501';end if;
+ return query select * from public.care_visit_address(o.request_id);
+end$;
+create function public.care_plan_address(p_plan uuid) returns table(label text,contact_name text,phone text,line1 text,locality text,landmark text,city text,state text,postal_code text) language plpgsql security definer set search_path='' as $
+declare actor uuid; actor_role text; req public.care_plan_requests%rowtype;
+begin
+ actor:=care_private.require_booking_actor();
+ select role into actor_role from public.care_accounts where id=actor and active and approval_status='approved';
+ select * into req from public.care_plan_requests where id=p_plan;
+ if not found or actor_role is null then raise exception 'Access denied' using errcode='42501';end if;
+ if actor_role='family' and req.family_id=actor then null;
+ elsif actor_role in ('admin','super_admin') then perform care_private.require_staff(array['admin','super_admin']);
+ else raise exception 'Access denied' using errcode='42501';end if;
+ return query select a.label,a.contact_name,a.phone,a.line1,a.locality,a.landmark,a.city,a.state,a.postal_code from care_private.service_addresses a where a.id=req.address_id and a.family_id=req.family_id;
+end$;
+revoke all on function public.care_offer_address(uuid),public.care_plan_address(uuid) from public,anon,authenticated;
+grant execute on function public.care_offer_address(uuid),public.care_plan_address(uuid) to authenticated;
 commit;
