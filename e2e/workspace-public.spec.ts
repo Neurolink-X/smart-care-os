@@ -122,8 +122,9 @@ test('homepage hero keeps full photograph below content on narrow screens',async
   const hero=page.locator('.care-hero-integrated'),photo=hero.locator('img.care-photo');
   await expect.poll(()=>photo.evaluate((img:HTMLImageElement)=>img.complete&&img.naturalWidth>0)).toBeTruthy();
   await expect(photo).toHaveCSS('object-fit','contain');
-  const rect=await hero.boundingBox(),picture=await photo.boundingBox(),note=await hero.locator('.care-launch-note').boundingBox();
-  expect(rect&&picture&&note).toBeTruthy();if(!rect||!picture||!note)throw Error('Missing hero geometry');
+  await expect(hero).toBeVisible();await expect(photo).toBeVisible();await expect(hero.locator('.care-launch-note')).toBeVisible();
+  const {rect,picture,note}=await hero.evaluate(el=>{const read=(node:Element)=>{const r=node.getBoundingClientRect();return {width:r.width,height:r.height,y:r.y};};return {rect:read(el),picture:read(el.querySelector('img.care-photo')!),note:read(el.querySelector('.care-launch-note')!)};});
+  expect(rect.width).toBeGreaterThan(0);expect(picture.width).toBeGreaterThan(0);expect(picture.height).toBeGreaterThan(0);expect(note.height).toBeGreaterThan(0);
   const ratio=await photo.evaluate((img:HTMLImageElement)=>img.naturalWidth/img.naturalHeight);
   expect(Math.abs(picture.width/picture.height-ratio)).toBeLessThan(0.08);
   if(width<=760){expect(picture.width/rect.width).toBeGreaterThan(.97);expect(picture.y).toBeGreaterThanOrEqual(note.y+note.height-1);}
