@@ -1,17 +1,18 @@
 'use server';
 import {redirect} from 'next/navigation';
 import {careClient} from '../../lib/auth/server';
-export async function login(form:FormData){
-  const client=await careClient();
-  if(!client)redirect('/login?status=disabled');
-  const email=form.get('email'),password=form.get('password');
-  if(typeof email!=='string'||typeof password!=='string'||email.length>254||password.length<8||password.length>128)redirect('/login?status=invalid');
-  const {error}=await client.auth.signInWithPassword({email:email.trim(),password});
-  if(error)redirect('/login?status=invalid');
-  redirect('/account');
+import {emailInput} from '../../lib/auth/input.mjs';
+import {isTransientAuth} from '../../lib/resilience.mjs';
+export async function login(f:FormData){
+ const c=await careClient();if(!c)redirect('/login?status=disabled');
+ const email=emailInput(f.get('email')),password=f.get('password');
+ if(!email||typeof password!=='string'||password.length<1||password.length>128)redirect('/login?status=invalid');
+ const {error}=await c.auth.signInWithPassword({email,password});
+ if(error)redirect('/login?status='+(isTransientAuth(error)?'later':'invalid'));
+ redirect('/auth/access');
 }
 export async function logout(){
-  const client=await careClient();
-  if(client){const {error}=await client.auth.signOut();if(error)redirect('/account?status=logout_failed');}
-  redirect('/login');
+ const c=await careClient();
+ if(c){const {error}=await c.auth.signOut({scope:'local'});if(error)redirect('/login?status=logout_failed');}
+ redirect('/login');
 }

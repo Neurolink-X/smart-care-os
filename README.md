@@ -45,3 +45,5 @@ Pricing/lifecycle extension: versioned local rate cards and automatic price calc
 See docs/recovery-runbook.md for bounded preview recovery, auth dependency handling, route fallbacks, safe telemetry and public browser regression tests. Run npm run build then npm run test:e2e after installing Chromium. Dedicated database and authenticated integration testing remain mandatory.
 
 Monitoring extension: local circuit breaker, independent monitoring schema, MFA-restricted incident console and scheduled application liveness probe. Configuration and staging validation pending. See recovery runbook.
+
+Auth upgrade: branded email templates, verification and resend codes, password recovery, public account access requests, super-admin approval and staff TOTP challenge. SQL draft 009 is unapplied; SMTP, dedicated database, initial staff MFA enrollment and authenticated tests remain required. See docs/auth-release.md.

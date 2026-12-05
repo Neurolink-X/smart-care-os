@@ -1,0 +1,4 @@
+import type {ReactNode} from 'react';
+export default function AuthShell({title,description,children}:{title:string;description:string;children:ReactNode}){
+ return <main className="auth-main"><a className="brand" href="/">Smart<span>Care</span></a><section className="auth-card"><h1>{title}</h1><p>{description}</p>{children}</section><p className="auth-footer"><a href="/">Explore care</a> · <a href="/login">Sign in</a></p></main>;
+}

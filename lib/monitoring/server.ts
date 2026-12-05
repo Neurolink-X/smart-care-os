@@ -19,7 +19,7 @@ export async function recordIncident(event:string,category:string){
 }
 export async function dependencyFetch(input:RequestInfo|URL,init?:RequestInit){
  const method=(init?.method??(input instanceof Request?input.method:'GET')).toUpperCase();
- try{return await breaker.run(()=>boundedFetch(input,init??{},8000),r=>r.status===429||r.status>=500,method==='GET'||method==='HEAD');}
+ try{return await breaker.run(()=>boundedFetch(input,init??{},8000),(r:Response)=>r.status===429||r.status>=500,method==='GET'||method==='HEAD');}
  catch(e){if(!(e instanceof CircuitOpenError))await recordIncident('account_lookup_failed','database');throw e;}
 }
 export async function monitorRead(){
