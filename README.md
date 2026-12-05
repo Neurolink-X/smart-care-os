@@ -19,3 +19,8 @@ Next phases: verified authentication and role-based access, private caregiver ve
 
 ## Security
 Use a private secrets manager, separate production/staging databases, row-level security, least-privilege access, redacted logs, explicit guardian consent, encrypted document storage, retention limits and audit trails. No secrets or personal data in Git. Public repo contains code only. Demo requests are not bookings.
+
+## Phase 2 extension
+- Gated Supabase authentication, role-aware account views, five service detail pages, family request intake, caregiver applications and internal shortlist logic.
+- SQL drafts 001 and 002 require isolated staging validation. Both account access and intake are disabled by default; database intake is independently disabled. No live bookings or automatic approvals.
+- Pending: dedicated database, verified account provisioning, secure document upload, review and dispatch transactions, rate limits, full audit events, dependency lockfile and integration testing.

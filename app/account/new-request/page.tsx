@@ -1,0 +1,12 @@
+import {randomUUID} from 'node:crypto';
+import {redirect} from 'next/navigation';
+import {currentAccount} from '../../../lib/auth/server';
+import {services} from '../../../lib/care.mjs';
+import {submitCareRequest} from '../intake-actions';
+export const dynamic='force-dynamic';
+export default async function NewRequest({searchParams}:{searchParams:Promise<{status?:string}>}){
+  const account=await currentAccount();
+  if(!account||account.profile.role!=='family')redirect('/account');
+  const {status}=await searchParams;
+  return <main><a href="/account">← My account</a><section className="request"><div><h1>Request care</h1><p>Tell us the type of care and preferred shift. A request is not a confirmed booking or a promise of availability.</p><p>Do not include names, medical records or information identifying a child. For emergencies call 112.</p></div>{process.env.CARE_INTAKE_ENABLED!=='true'?<article><h2>Request intake not open</h2><p>We are preparing the verified care network.</p></article>:<form className="form" action={submitCareRequest}><input type="hidden" name="idempotencyKey" value={randomUUID()}/><label>Service<select name="serviceId">{services.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</select></label><label>PIN code<input name="postalCode" inputMode="numeric" pattern="[1-9][0-9]{5}" maxLength={6} required/></label><label>Shift<select name="shift"><option value="day">Day</option><option value="night">Night</option><option value="live-in">Live-in</option></select></label><label className="check"><input name="guardianConsent" type="checkbox"/>For child care, I confirm parent or legal guardian approval.</label><label className="check"><input name="notEmergency" type="checkbox" required/>This is not an emergency.</label>{status&&<p role="alert">Request could not be saved. Check details and retry.</p>}<button className="primary">Submit care request</button></form>}</section></main>;
+}
