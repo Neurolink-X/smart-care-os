@@ -11,7 +11,7 @@ const origin=seoOrigin(process.env.CARE_APP_URL);
 export const metadata: Metadata = {
   title:brand.name+' | '+brand.tagline,
   robots:{index:false,follow:false},
-  icons:{icon:'/care-icon.svg'},
+  icons:{icon:'/care-icon.svg',apple:'/daykin-app-icon-v2.svg'},
   ...(origin?{metadataBase:new URL(origin)}:{}),
   description:'Explore baby care, elderly assistance and home healthcare. Safety-first managed care.',
 };
