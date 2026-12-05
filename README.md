@@ -40,3 +40,22 @@ Staff transactions extension: draft 006, approval/rejection forms and guarded pr
 Booking offers extension: draft 007 provides role-specific quote views, independent acceptance, decline, pre-confirmation cancellation and replacement requeue. All booking controls remain off. Final confirmation, scheduled expiry, secure evidence review and actual payment are pending. See docs/booking-offers.md.
 
 Pricing/lifecycle extension: versioned local rate cards and automatic price calculation, private cost structure, staff confirmation, check-in, completion, pre-start cancellation and incident review. Draft 008 is unapplied; no rates seeded or payments enabled. See docs/pricing-lifecycle.md.
+
+## Resilience and regression
+See docs/recovery-runbook.md for bounded preview recovery, auth dependency handling, route fallbacks, safe telemetry and public browser regression tests. Run npm run build then npm run test:e2e after installing Chromium. Dedicated database and authenticated integration testing remain mandatory.
+
+Monitoring extension: local circuit breaker, independent monitoring schema, MFA-restricted incident console and scheduled application liveness probe. Configuration and staging validation pending. See recovery runbook.
+
+Auth upgrade: branded email templates, verification and resend codes, password recovery, public account access requests, super-admin approval and staff TOTP challenge. SQL draft 009 is unapplied; SMTP, dedicated database, initial staff MFA enrollment and authenticated tests remain required. See docs/auth-release.md.
+
+SEO and monthly care extension: canonical metadata, public sitemap, private route noindex, static service navigation, monthly quote/renewal workflow and monitoring readiness. See docs/seo-subscriptions.md. Draft 010 and monitoring schema are unapplied; feature gates default off.
+
+Workspace and PWA update: role-scoped sidebar, isolated staff queue tabs, monthly plan cards, system/light/dark theme, local app logo, browser install detection, public offline fallback and request-scoped account lookup. Fixed draft 010 delimiter; database execution remains pending. See docs/platform-audit.md.
+
+Support extension: draft 011 adds guarded complaint transitions, reopening, private audit events, in-app notifications and separately authorized refund review; no financial settlement. Hot-path indexes added; SQL unapplied. See docs/support-finance.md.
+
+Verification extension: draft 012 private evidence intake/quarantine, trusted scan gate, reviewer acceptance, approval prerequisite, expiry queue, credential revocation and invalid-reservation replacement. Storage and scanner not configured. See docs/evidence-rollout.md.
+
+Renewal extension: initial staff TOTP enrollment, gated credential reapplication, owner-scoped read status and deduplicated in-app reminder generator. Draft 013 and scheduler not activated; no email or payment automation. See docs/renewal-mfa-release.md.
+
+Shift extension: two-party attendance confirmation, staff lifecycle checks, pre-start replacement and dedicated shift board. Draft 014 unapplied; disposable PostgreSQL schema CI added. See docs/shift-release.md.

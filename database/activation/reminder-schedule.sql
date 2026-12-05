@@ -1,0 +1,8 @@
+-- Operator-only activation checklist. Review first; DO NOT run against other projects.
+-- Enable pg_cron in dedicated project; verify schema and run generator with synthetic fixtures.
+-- Install scheduler while reminder_control remains disabled:
+-- select cron.schedule('smart-care-reminders','30 2 * * *','select care_private.generate_due_reminders();');
+-- Verify UTC schedule (08:00 IST), job history, repeat runs, and tenant isolation.
+-- Only after successful staging tests and separate release approval:
+-- update care_private.reminder_control set enabled=true where singleton;
+-- Emergency disable: update care_private.reminder_control set enabled=false where singleton;

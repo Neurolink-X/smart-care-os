@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {boundedFetch,isTransientAuth,safeEvent} from '../lib/resilience.mjs';
+import {previewWithRecovery,previewFallback} from '../lib/preview-recovery.mjs';
+const input={serviceId:'elder-care',postalCode:'208001',shift:'day',emergency:false,guardianConsent:false};
+const noWait=async()=>{};
+test('temporary preview outage recovers on exactly one retry',async()=>{let calls=0;const r=await previewWithRecovery(input,async()=>++calls===1?new Response('',{status:503}):Response.json({status:'preview_only'}),noWait);assert.equal(calls,2);assert.equal(r.kind,'preview');});
+test('offline preview remains local and does not claim booking success',async()=>{let calls=0;const r=await previewWithRecovery(input,async()=>{calls++;throw Error('private failure');},noWait);assert.equal(calls,2);assert.deepEqual(r,{kind:'fallback',message:previewFallback});assert.doesNotMatch(r.message,/confirmed|saved|private failure/i);});
+test('rate limiting and authorization errors are not retried',async()=>{for(const code of [429,401,403,400]){let calls=0;const r=await previewWithRecovery(input,async()=>{calls++;return new Response('secret',{status:code});},noWait);assert.equal(calls,1);assert.equal(r.kind,'unavailable');assert.doesNotMatch(r.message,/secret/);}});
+test('emergency and malformed requests never reach the network',async()=>{for(const v of [{...input,emergency:true},{...input,postalCode:'000000'}]){const r=await previewWithRecovery(v,async()=>{throw Error('should not be called');},noWait);assert.equal(r.kind,'invalid');}});
+test('unrecognized successful payload cannot fake confirmation',async()=>{const r=await previewWithRecovery(input,async()=>Response.json({status:'confirmed',message:'fake'}),noWait);assert.equal(r.kind,'fallback');assert.equal(r.message,previewFallback);});
+test('bounded fetch forwards a deadline and never retries mutations',async()=>{let calls=0;await boundedFetch('https://example.invalid',{method:'POST'},500,async(_url,init)=>{calls++;assert.ok(init.signal instanceof AbortSignal);return new Response('',{status:503});});assert.equal(calls,1);});
+test('auth distinguishes dependency failures from normal missing session',()=>{assert.equal(isTransientAuth({name:'AuthRetryableFetchError'}),true);assert.equal(isTransientAuth({status:503}),true);assert.equal(isTransientAuth({name:'AuthSessionMissingError',status:400}),false);});
+test('telemetry only emits allowlisted categories, never exception content',()=>{const e=safeEvent('secret-token','private-patient');assert.equal(e.event,'request_error');assert.equal(e.category,'server');assert.doesNotMatch(JSON.stringify(e),/secret-token|private-patient/);});

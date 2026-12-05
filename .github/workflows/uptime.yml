@@ -1,0 +1,52 @@
+name: Independent uptime
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: smart-care-uptime
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      CARE_PROBE_URL: ${{ vars.CARE_PROBE_URL }}
+      CARE_READINESS_SECRET: ${{ secrets.CARE_READINESS_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check configured target
+        id: probe
+        if: env.CARE_PROBE_URL != ''
+        continue-on-error: true
+        run: node scripts/probe-production.mjs
+      - name: Record or update incident
+        if: steps.probe.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          issue=$(gh issue list --state open --search 'Smart Care uptime incident in:title' --json number,title --jq '[.[] | select(.title == "Smart Care uptime incident")][0].number // empty')
+          if [ -z "$issue" ]; then
+            gh issue create --title "Smart Care uptime incident" --body "Independent liveness checks failed. Inspect restricted deployment logs and verify in-flight care before any rollback. No personal data included."
+          else
+            gh issue comment "$issue" --body "Repeated independent liveness failure; investigation remains open."
+          fi
+          exit 1
+      - name: Recovery signal
+        if: steps.probe.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          issue=$(gh issue list --state open --search 'Smart Care uptime incident in:title' --json number,title --jq '[.[] | select(.title == "Smart Care uptime incident")][0].number // empty')
+          if [ -n "$issue" ]; then
+            echo "Liveness recovered; incident requires human review before closure."
+          fi
+      - name: Configuration required
+        if: env.CARE_PROBE_URL == ''
+        run: echo "::warning::Independent uptime target not configured."

@@ -13,9 +13,9 @@ export async function saveRate(f:FormData){
 }
 export async function advanceBooking(f:FormData){
  const a=await currentAccount();if(!a||!['dispatcher','admin','super_admin'].includes(a.profile.role))redirect('/account');
- if(process.env.CARE_LIFECYCLE_ENABLED!=='true')redirect('/account/staff?status=disabled');
+ if(process.env.CARE_LIFECYCLE_ENABLED!=='true')redirect('/account/staff?section=bookings&status=disabled');
  const {data,error}=await a.client.auth.mfa.getAuthenticatorAssuranceLevel();if(error||data?.currentLevel!=='aal2')redirect('/account');
- const v=lifecycleInput({request:f.get('request'),action:f.get('action'),attested:f.get('attested')==='on'});if(!v)redirect('/account/staff?status=invalid');
+ const v=lifecycleInput({request:f.get('request'),action:f.get('action'),attested:f.get('attested')==='on'});if(!v)redirect('/account/staff?section=bookings&status=invalid');
  const result=await a.client.rpc('care_advance_booking',{p_request:v.request,p_action:v.action,p_attested:true});
- redirect('/account/staff?status='+(result.error?'failed':'saved'));
+ redirect('/account/staff?section=bookings&status='+(result.error?'failed':'saved'));
 }
