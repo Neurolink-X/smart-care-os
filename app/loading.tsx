@@ -1,2 +1,3 @@
+import {BrandArtwork} from './components/brand';
 import {brand} from '../lib/brand.mjs';
-export default function Loading(){return <main className="care-loading-shell" role="status" aria-live="polite"><img src="/care-icon.svg" width={64} height={64} alt=""/><strong>{brand.name}</strong><p>Loading your care options…</p><div className="care-loading-progress" aria-hidden="true"/></main>}
+export default function Loading(){return <main className="care-loading-shell" role="status" aria-live="polite"><div className="daykin-loading-brand" aria-label={brand.name}><BrandArtwork/></div><p>Loading your care options…</p><div className="care-loading-progress" aria-hidden="true"/></main>}
