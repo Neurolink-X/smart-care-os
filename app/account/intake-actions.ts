@@ -2,7 +2,7 @@
 import {redirect} from 'next/navigation';
 import {currentAccount} from '../../lib/auth/server';
 import {bookingIntakeOpen} from '../../lib/intake-state';
-import {bookingAddress} from '../../lib/address-server';
+import {bookingFormAddress} from '../../lib/address-server';
 import {careDestination} from '../../lib/care-continuation.mjs';
 import {dailyPreference} from '../../lib/booking-preferences.mjs';
 import {requestPayload,multiApplicationPayload} from '../../lib/intake.mjs';
@@ -15,7 +15,7 @@ export async function submitCareRequest(form:FormData){
   const next=careDestination({service:form.get('serviceId'),shift:pref?.shift??(Number(hour)>=6&&Number(hour)<18?'day':'night'),day:form.get('date'),hour,hours:form.get('hours'),address:form.get('addressId'),need:form.get('need')});
   if(!await bookingIntakeOpen(account))redirect(next?next+'&status=disabled':'/account/new-request?status=disabled');
   if(!pref)redirect(next?next+'&status=invalid':'/account/new-request?status=invalid');
-  const address=await bookingAddress(account,form.get('addressId'));
+  const address=await bookingFormAddress(account,form);
   if(!address)redirect(next?next+'&status=address':'/account/new-request?status=address');
   const parsed=requestPayload({serviceId:form.get('serviceId'),postalCode:address.postal_code,shift:pref.shift,guardianConsent:form.get('guardianConsent')==='on',emergency:form.get('notEmergency')!=='on',idempotencyKey:form.get('idempotencyKey')});
   if(!parsed.ok||!parsed.value)redirect(next?next+'&status=invalid':'/account/new-request?status=invalid');
