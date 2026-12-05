@@ -1,15 +1,15 @@
 import {test,expect} from '@playwright/test';
-test('monthly cards appear on relevant pages',async({page})=>{await page.goto('/');await expect(page.getByRole('link',{name:'Request monthly quote'})).toHaveCount(2);await page.goto('/services/baby-care');await expect(page.getByRole('link',{name:'Request monthly quote'})).toHaveCount(1);await page.goto('/services/home-nursing');await expect(page.getByRole('link',{name:'Request monthly quote'})).toHaveCount(0);});
+test('monthly cards appear on relevant pages',async({page})=>{await page.goto('/');await expect(page.getByRole('link',{name:'View monthly plan'})).toHaveCount(2);await page.goto('/services/baby-care');await expect(page.getByRole('link',{name:'View monthly plan'})).toHaveCount(1);await page.goto('/services/home-nursing');await expect(page.getByRole('link',{name:'View monthly plan'})).toHaveCount(0);});
 test('theme preference persists across reload and navigation',async({page})=>{await page.goto('/');await page.getByLabel('Appearance').selectOption('dark');await expect(page.locator('html')).toHaveAttribute('data-theme','dark');await page.goto('/plans');await expect(page.locator('html')).toHaveAttribute('data-theme','dark');await page.getByLabel('Appearance').selectOption('light');await expect(page.locator('html')).toHaveAttribute('data-theme','light');});
 test('public pages avoid horizontal overflow',async({page})=>{for(const path of ['/','/plans','/services/baby-care','/login']){await page.goto(path);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();}});
 test('installed standalone display hides app install prompt',async({page})=>{await page.addInitScript(()=>{Object.defineProperty(navigator,'standalone',{value:true,configurable:true});});await page.goto('/');await page.evaluate(()=>window.dispatchEvent(new Event('appinstalled')));await expect(page.getByRole('button',{name:'Download app'})).toHaveCount(0);});
 
-test('service preview preselects correct care and guardian requirement',async({page})=>{await page.goto('/services/baby-care');await expect(page.getByLabel('Care service')).toHaveValue('baby-care');await expect(page.getByLabel('I am the parent/legal guardian or have their approval.')).toBeVisible();await page.getByLabel('Care service').selectOption('elder-care');await expect(page.getByLabel('I am the parent/legal guardian or have their approval.')).toHaveCount(0);});
-test('care discovery has five service cards and FAQ opens',async({page})=>{await page.goto('/');await expect(page.locator('.care-service-grid .care-service-card')).toHaveCount(5);await page.getByText('How much does care cost?',{exact:true}).click();await expect(page.getByText('A quote depends on the service, location, hours and care requirements.',{exact:false})).toBeVisible();await page.locator('.care-service-card').filter({hasText:'Home nursing'}).click();await expect(page).toHaveURL(/services\/home-nursing/);await expect(page.getByLabel('Care service')).toHaveValue('home-nursing');});
+test('service preview preselects correct care and guardian requirement',async({page})=>{await page.goto('/services/baby-care');await page.getByRole('link',{name:'Explore this care option'}).click();await expect(page.getByLabel('Care service')).toHaveValue('baby-care');await expect(page.getByLabel('I am the parent/legal guardian or have their approval.')).toBeVisible();await page.getByLabel('Care service').selectOption('elder-care');await expect(page.getByLabel('I am the parent/legal guardian or have their approval.')).toHaveCount(0);});
+test('care discovery has five service cards and FAQ opens',async({page})=>{await page.goto('/');await expect(page.locator('.care-service-grid .care-service-card')).toHaveCount(5);await page.getByText('How much does care cost?',{exact:true}).click();await expect(page.getByText('A quote depends on the service, location, hours and care requirements.',{exact:false})).toBeVisible();await page.locator('.care-service-card').filter({hasText:'Home nursing'}).click();await expect(page).toHaveURL(/services\/home-nursing/);await page.getByRole('link',{name:'Explore this care option'}).click();await expect(page.getByLabel('Care service')).toHaveValue('home-nursing');});
 
 test('mobile menu closes on selection and Escape',async({page,isMobile})=>{test.skip(!isMobile,'Mobile disclosure test');await page.goto('/');await page.getByRole('button',{name:'Open menu'}).click();await expect(page.getByRole('navigation',{name:'Mobile menu'})).toBeVisible();await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'Open menu'})).toHaveAttribute('aria-expanded','false');await page.getByRole('button',{name:'Open menu'}).click();await page.getByRole('navigation',{name:'Mobile menu'}).getByRole('link',{name:'Explore services'}).click();await expect(page.getByRole('navigation',{name:'Mobile menu'})).toBeHidden();await expect(page).toHaveURL(/\/services$/);});
 
-test('dedicated public pages render',async({page})=>{for(const path of ['/services','/find-care','/how-it-works','/caregivers','/safety','/about','/help']){await page.goto(path);await expect(page.getByRole('heading',{level:1})).toBeVisible();await expect(page.getByRole('link',{name:'Snehva home'}).first()).toBeVisible();}});
+test('dedicated public pages render',async({page})=>{for(const path of ['/services','/find-care','/how-it-works','/caregivers','/safety','/about','/help']){await page.goto(path);await expect(page.getByRole('heading',{level:1})).toBeVisible();await expect(page.getByRole('link',{name:'Daykin home'}).first()).toBeVisible();}});
 test('daily plans grouped by care type',async({page})=>{await page.goto('/plans');await expect(page.locator('.care-plan-category')).toHaveCount(2);await expect(page.locator('.care-plan-option')).toHaveCount(4);});
 
 test('fresh visitor defaults to light even on a dark system',async({page})=>{
@@ -27,12 +27,12 @@ test('find care opens its own functional route',async({page})=>{
 });
 test('public brand and install identity agree',async({page,request})=>{
  await page.goto('/');
- await expect(page.getByRole('link',{name:'Snehva home'}).first()).toBeVisible();
+ await expect(page.getByRole('link',{name:'Daykin home'}).first()).toBeVisible();
  const res=await request.get('/manifest.webmanifest');
  expect(res.ok()).toBeTruthy();
  const manifest=await res.json();
- expect(manifest.name).toBe('Snehva');
- expect(manifest.short_name).toBe('Snehva');
+ expect(manifest.name).toBe('Daykin');
+ expect(manifest.short_name).toBe('Daykin');
  expect(manifest.id).toBe('/');
 });
 
@@ -60,4 +60,32 @@ test('local photographic hero and every service image load instead of illustrati
   await expect(img).toHaveAttribute('src',/\/images\/care\/(baby-care|elder-care)-960\.webp$/);
   await expect.poll(()=>img.evaluate((el:HTMLImageElement)=>el.complete&&el.naturalWidth>0)).toBe(true);
  }
+});
+
+test('daily and monthly tabs navigate to a new page from the top',async({page})=>{
+ await page.goto('/plans');
+ await page.getByRole('link',{name:'Daily & overnight',exact:true}).click();
+ await expect(page).toHaveURL(/\/plans\/daily$/);
+ await expect(page.getByRole('heading',{level:1})).toHaveText('Daily and overnight care');
+ await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeLessThanOrEqual(2);
+ await page.getByRole('link',{name:'Monthly',exact:true}).click();
+ await expect(page).toHaveURL(/\/plans\/monthly$/);
+ await expect(page.getByRole('link',{name:'View monthly plan'})).toHaveCount(2);
+ await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeLessThanOrEqual(2);
+ await page.getByRole('link',{name:'View monthly plan'}).first().click();
+ await expect(page).toHaveURL(/\/find-care\?plan=baby-month$/);
+ await expect(page.getByLabel('Care service')).toHaveValue('baby-care');
+});
+test('night plan preserves its correct service and shift',async({page})=>{
+ await page.goto('/plans/daily');
+ await page.locator('.care-plan-option').filter({hasText:'Night senior assistance'}).getByRole('link',{name:'Explore plan'}).click();
+ await expect(page).toHaveURL(/\/find-care\?plan=elder-night$/);
+ await expect(page.getByLabel('Care service')).toHaveValue('elder-care');
+ await expect(page.getByLabel('Preferred shift')).toHaveValue('night');
+ await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeLessThanOrEqual(2);
+});
+test('invalid public selection safely defaults to general care preview',async({page})=>{
+ await page.goto('/find-care?service=invalid&plan=unknown');
+ await expect(page.getByLabel('Care service')).toHaveValue('elder-care');
+ await expect(page.getByLabel('Preferred shift')).toHaveValue('day');
 });
