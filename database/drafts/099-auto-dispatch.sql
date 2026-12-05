@@ -50,7 +50,7 @@ begin
   -- Existing price trigger replaces placeholders with approved rates before constraints run.
   -- Existing offer-event trigger delivers worker and customer inbox notifications.
   insert into public.care_booking_offers(assignment_id,request_id,family_id,caregiver_id,service_id,starts_at,ends_at,expires_at,family_price_paise,caregiver_pay_paise,provider_display_name,scope_summary)
-  values(assigned,req.id,req.family_id,candidate,req.service_id,req.requested_start,req.requested_end,least(now()+interval '24 hours',req.requested_start-interval '15 minutes'),1,1,'Verified caregiver','Provisional care offer. Confirm the agreed scope with the care team before service.') returning id into offer;
+  values(assigned,req.id,req.family_id,candidate,req.service_id,req.requested_start,req.requested_end,least(now()+interval '24 hours',req.requested_start-interval '15 minutes'),1,1,'Verified caregiver',case req.care_need when 'routine' then 'Daily routine' when 'supervision' then 'Supervision' when 'meal-support' then 'Meal assistance' when 'daily-living' then 'Daily living support' when 'mobility' then 'Mobility assistance' when 'companionship' then 'Companionship' else 'Discuss with care team' end || '. Provisional offer; scope subject to care-team review.') returning id into offer;
   insert into public.care_audit_events(actor_id,request_id,event_type,subject_id,subject_service,offer_id,decision)
   values(req.family_id,req.id,'assignment_reserved',candidate,req.service_id,offer,'automatic_dispatch');
  exception when exclusion_violation or unique_violation then
@@ -63,3 +63,30 @@ revoke all on function care_private.auto_dispatch_daily() from public,anon,authe
 drop trigger if exists z_auto_dispatch_daily on public.care_requests;
 create trigger z_auto_dispatch_daily after insert or update of status on public.care_requests
 for each row execute function care_private.auto_dispatch_daily();
+
+-- Staff may independently accept an unallocated request for processing or decline it.
+-- An assigned order must use the existing guarded lifecycle cancellation/confirmation RPC.
+create or replace function care_private.staff_decide_unallocated(p_request uuid,p_decision text)
+returns text language plpgsql security definer set search_path='' as $$
+declare actor uuid; req public.care_requests%rowtype; target text;
+begin
+ actor:=care_private.require_staff(array['dispatcher','admin','super_admin']);
+ if p_decision is null or p_decision not in ('review','decline') then raise exception 'Invalid decision' using errcode='22023';end if;
+ select * into req from public.care_requests where id=p_request for update;
+ if not found or req.monthly_cycle_id is not null or req.status not in ('requested','screening')
+ or exists(select 1 from public.care_assignments a where a.request_id=req.id and a.status in ('reserved','confirmed','in_progress')) then raise exception 'Request unavailable' using errcode='55000';end if;
+ target:=case p_decision when 'review' then 'screening' else 'cancelled' end;
+ if req.status=target then return target;end if;
+ update public.care_requests set status=target where id=req.id;
+ insert into public.care_audit_events(actor_id,request_id,event_type,decision)
+ values(actor,req.id,case when target='cancelled' then 'booking_cancelled' else 'assignment_reserved' end,case when target='cancelled' then 'staff_declined_unallocated' else 'staff_accepted_for_review' end);
+ return target;
+end $$;
+revoke all on function care_private.staff_decide_unallocated(uuid,text) from public,anon,authenticated;
+grant execute on function care_private.staff_decide_unallocated(uuid,text) to authenticated;
+create or replace function public.care_staff_decide_unallocated(p_request uuid,p_decision text)
+returns text language sql security invoker set search_path='' as $$
+ select care_private.staff_decide_unallocated(p_request,p_decision)
+$$;
+revoke all on function public.care_staff_decide_unallocated(uuid,text) from public,anon,authenticated;
+grant execute on function public.care_staff_decide_unallocated(uuid,text) to authenticated;
