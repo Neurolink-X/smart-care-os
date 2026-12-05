@@ -80,4 +80,22 @@ do $$begin
  begin perform public.care_order_directory(null,null,null,0);raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
 end$$;
 reset role;
+
+-- Exercise multi-service onboarding with the actual restricted client role.
+insert into auth.users(id,email_confirmed_at) values ('51000000-0000-4000-8000-000000000001',now());
+insert into public.care_accounts(id,role,active,approval_status) values ('51000000-0000-4000-8000-000000000001','caregiver',true,'approved');
+update public.care_intake_control set enabled=true;
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"51000000-0000-4000-8000-000000000001","aal":"aal1"}',true);
+insert into public.caregiver_applications(caregiver_id,service_id)
+ select '51000000-0000-4000-8000-000000000001',s from unnest(array['baby-care','elder-care','home-nursing','recovery-care','physiotherapy']) as s
+ on conflict(caregiver_id,service_id) do nothing;
+insert into public.caregiver_applications(caregiver_id,service_id) values ('51000000-0000-4000-8000-000000000001','baby-care')
+ on conflict(caregiver_id,service_id) do nothing;
+do $$begin
+ if (select count(*) from public.caregiver_applications where status='pending')<>5 then raise exception 'Multi-service onboarding failed';end if;
+ begin update public.caregiver_applications set status='approved' where service_id='baby-care';raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
+ begin insert into public.caregiver_applications(caregiver_id,service_id) values ('10000000-0000-4000-8000-000000000003','baby-care');raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
+end$$;
+reset role;
 rollback;
