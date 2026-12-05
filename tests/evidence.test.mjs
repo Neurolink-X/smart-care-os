@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {validEvidence,MAX_EVIDENCE_BYTES,credentialRisk} from '../lib/evidence.mjs';
+const pdf=new Uint8Array([37,80,68,70,45,49,46,55]);
+test('evidence input rejects mismatched MIME and unknown category',()=>{assert.ok(validEvidence('baby-care','identity','application/pdf',pdf));assert.equal(validEvidence('baby-care','identity','image/png',pdf),false);assert.equal(validEvidence('baby-care','unknown','application/pdf',pdf),false);assert.equal(validEvidence('baby-care','license','application/pdf',pdf),false);});
+test('evidence sizes bounded, no arbitrary files',()=>{assert.equal(validEvidence('baby-care','identity','application/pdf',new Uint8Array(MAX_EVIDENCE_BYTES+1)),false);assert.equal(validEvidence('baby-care','identity','application/zip',pdf),false);});
+test('credential expiry prioritizes earlier clinical license date',()=>{const now=Date.parse('2026-12-05');assert.equal(credentialRisk('2027-03-01',null,false,now),'Current');assert.equal(credentialRisk('2027-03-01','2026-12-20',true,now),'Expiring within 30 days');assert.equal(credentialRisk('2027-03-01',null,true,now),'Expired');});

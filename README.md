@@ -53,3 +53,5 @@ SEO and monthly care extension: canonical metadata, public sitemap, private rout
 Workspace and PWA update: role-scoped sidebar, isolated staff queue tabs, monthly plan cards, system/light/dark theme, local app logo, browser install detection, public offline fallback and request-scoped account lookup. Fixed draft 010 delimiter; database execution remains pending. See docs/platform-audit.md.
 
 Support extension: draft 011 adds guarded complaint transitions, reopening, private audit events, in-app notifications and separately authorized refund review; no financial settlement. Hot-path indexes added; SQL unapplied. See docs/support-finance.md.
+
+Verification extension: draft 012 private evidence intake/quarantine, trusted scan gate, reviewer acceptance, approval prerequisite, expiry queue, credential revocation and invalid-reservation replacement. Storage and scanner not configured. See docs/evidence-rollout.md.
