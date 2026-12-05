@@ -6,7 +6,7 @@ import InstallApp from './components/install-app';
 import {seoOrigin} from '../lib/seo.mjs';
 const origin=seoOrigin(process.env.CARE_APP_URL);
 export const metadata: Metadata = {
-  title:'Nesvo | Care for every generation',
+  title:'Snehva | Care for every generation',
   robots:{index:false,follow:false},
   icons:{icon:'/care-icon.svg'},
   ...(origin?{metadataBase:new URL(origin)}:{}),
