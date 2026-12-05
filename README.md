@@ -14,7 +14,7 @@ Run npm run build before release.
 - Unit tests and CI workflow.
 
 ## Architecture
-Next.js App Router, TypeScript UI, dependency-light domain logic, server route handlers. A dedicated Supabase/PostgreSQL database is planned, not provisioned. No real caregiver data, pricing, identity documents or medical records are included.
+Next.js App Router, TypeScript UI, dependency-light domain logic, server route handlers. A dedicated Supabase/PostgreSQL database was provisioned on 2026-12-05; migrations 001–014 applied, with 26 RLS-enabled application tables. Production hosting was verified from Git main. Database can be paused independently; booking and account flags remain off pending launch checks. Historical notes below describe the original development milestones, not current deployment state. No real caregiver data, pricing, identity documents or medical records are included.
 Next phases: verified authentication and role-based access, private caregiver verification and consent, transactional booking and dispatch, family and caregiver dashboards, admin incident and audit workflows, payments, operational pilot. Require signed-off safeguarding policies, clinical credential validation, independent security review, regulatory review and operational staffing before accepting actual bookings. Never collect child or patient medical data in public intake. Do not use this service for emergencies; in India call 112.
 
 ## Security
@@ -59,3 +59,6 @@ Verification extension: draft 012 private evidence intake/quarantine, trusted sc
 Renewal extension: initial staff TOTP enrollment, gated credential reapplication, owner-scoped read status and deduplicated in-app reminder generator. Draft 013 and scheduler not activated; no email or payment automation. See docs/renewal-mfa-release.md.
 
 Shift extension: two-party attendance confirmation, staff lifecycle checks, pre-start replacement and dedicated shift board. Draft 014 unapplied; disposable PostgreSQL schema CI added. See docs/shift-release.md.
+
+## Care experience redesign
+Shared responsive public navigation, service-first discovery, service-specific previews, care plan comparisons, FAQ, accessible auth and workspace styles. All source and original SVG illustrations remain in GitHub. See docs/design-references.md. No change to safety rules, real booking activation, or payment authorization.
