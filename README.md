@@ -34,3 +34,5 @@ Registration extension: adult-only email signup and confirmation callback, gated
 
 ## Visual assets
 Six original local vector illustrations integrated into home, service detail and care plan pages. See docs/image-assets.md. No external image requests.
+
+Staff transactions extension: draft 006, approval/rejection forms and guarded provisional shift reservation. Both feature switches remain off; SQL is unapplied. No actual caregiver verification, booking confirmation or payment is represented. See docs/staff-transaction-rollout.md.
