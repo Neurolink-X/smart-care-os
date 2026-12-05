@@ -14,7 +14,7 @@ Run npm run build before release.
 - Unit tests and CI workflow.
 
 ## Architecture
-Next.js App Router, TypeScript UI, dependency-light domain logic, server route handlers. A dedicated Supabase/PostgreSQL database is planned, not provisioned. No real caregiver data, pricing, identity documents or medical records are included.
+Next.js App Router, TypeScript UI, dependency-light domain logic, server route handlers. A dedicated Supabase/PostgreSQL database was provisioned on 2026-12-05; migrations 001–014 applied, with 26 RLS-enabled application tables. Production hosting was verified from Git main. Database can be paused independently; booking and account flags remain off pending launch checks. Historical notes below describe the original development milestones, not current deployment state. No real caregiver data, pricing, identity documents or medical records are included.
 Next phases: verified authentication and role-based access, private caregiver verification and consent, transactional booking and dispatch, family and caregiver dashboards, admin incident and audit workflows, payments, operational pilot. Require signed-off safeguarding policies, clinical credential validation, independent security review, regulatory review and operational staffing before accepting actual bookings. Never collect child or patient medical data in public intake. Do not use this service for emergencies; in India call 112.
 
 ## Security
@@ -59,3 +59,14 @@ Verification extension: draft 012 private evidence intake/quarantine, trusted sc
 Renewal extension: initial staff TOTP enrollment, gated credential reapplication, owner-scoped read status and deduplicated in-app reminder generator. Draft 013 and scheduler not activated; no email or payment automation. See docs/renewal-mfa-release.md.
 
 Shift extension: two-party attendance confirmation, staff lifecycle checks, pre-start replacement and dedicated shift board. Draft 014 unapplied; disposable PostgreSQL schema CI added. See docs/shift-release.md.
+
+## Care experience redesign
+Shared responsive public navigation, service-first discovery, service-specific previews, care plan comparisons, FAQ, accessible auth and workspace styles. All source and original SVG illustrations remain in GitHub. See docs/design-references.md. No change to safety rules, real booking activation, or payment authorization.
+
+## Responsive care photos and dashboard overview
+CareArt uses two local WebP variants per service and hero when both are present under public/images/care; original SVG files remain a safe fallback. All 12 photo files must be committed together. Hero images are prioritized, secondary images are lazy-loaded; intrinsic dimensions and responsive sizes minimize layout shifts and transfer. The generated WebP binary files have not yet been committed: the current connector cannot transfer the local binary files. Do not describe photo rollout as live until the assets are in Git and verified on production. The new test checks complete pairs, format signature and size budget. Role-specific account overview now links to grouped modules and displays staff queue counts only when operations are enabled, distinguishing errors from zero workload. No authentication or operational gates changed. Authenticated validation remains required.
+
+Final UI polish: compact accessible mobile navigation closes on route/anchor selection, outside click and Escape; skip navigation, clearer home service separation and consistent authenticated subpage spacing and controls. No fake prices or availability. Real photo binaries and authenticated role testing remain release blockers.
+
+### Import the prepared care photo package
+The checked-in manifest records the exact SHA-256, byte count and dimensions of all 12 optimized WebP assets. In a Git checkout run `python3 scripts/import-care-photos.py /path/to/smart-care-optimized-images.zip`, then `CARE_PHOTOS_REQUIRED=true npm test`. Commit the 12 files under public/images/care together. The importer uses only Python standard-library modules, validates the archive before writing and refuses to overwrite different existing files. The application never fetches third-party image URLs. Missing photos retain the original SVG fallback; release verification must explicitly enforce all 12 photos after importing. The manifest and importer alone are not the image binaries.

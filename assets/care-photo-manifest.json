@@ -1,0 +1,74 @@
+{
+  "baby-care-480.webp": {
+    "bytes": 31136,
+    "width": 480,
+    "height": 360,
+    "sha256": "add3aaa7d0394cfd0c03be0ff7d74f842efb14f1531b2c3726e3523adc5ae597"
+  },
+  "baby-care-960.webp": {
+    "bytes": 84836,
+    "width": 960,
+    "height": 720,
+    "sha256": "f13551d8484d394a568f2e10ffd4d335b44eb0355063b131472403f7085a6cf2"
+  },
+  "elder-care-480.webp": {
+    "bytes": 30238,
+    "width": 480,
+    "height": 360,
+    "sha256": "e76b6e131ba850b7c89d8fc232069586c3e0cd276c5ca655ebf2e87f42aa6e80"
+  },
+  "elder-care-960.webp": {
+    "bytes": 91718,
+    "width": 960,
+    "height": 720,
+    "sha256": "520bdd5535dae43479678bd339adca6c7dc05ec1bd88d5104f626df7f358039a"
+  },
+  "family-1200.webp": {
+    "bytes": 83666,
+    "width": 1200,
+    "height": 675,
+    "sha256": "7d2bda1ddb94dccbaa29c011dcf9de23995aeec28a78a433695c60259bb16e3d"
+  },
+  "family-640.webp": {
+    "bytes": 32394,
+    "width": 640,
+    "height": 360,
+    "sha256": "f2d9d087d04560ea03d2952f917fbe506c1cc445d7d0e74d1ea1911b8d53be4d"
+  },
+  "home-nursing-480.webp": {
+    "bytes": 34696,
+    "width": 480,
+    "height": 360,
+    "sha256": "13ef5f47f2a72f1c5c9cdf4e36fda7dc24ff35b351fa582fd4d8610265b37a42"
+  },
+  "home-nursing-960.webp": {
+    "bytes": 103984,
+    "width": 960,
+    "height": 720,
+    "sha256": "6b6558dbaf60aed4638bd164f4baf37c86cac7cda583a131068517b9d1ee4915"
+  },
+  "physiotherapy-480.webp": {
+    "bytes": 29628,
+    "width": 480,
+    "height": 360,
+    "sha256": "6650b9d1b77f5bd98c005c8dcda6ce65aec63dd61e31a2ea653c87e5573e6062"
+  },
+  "physiotherapy-960.webp": {
+    "bytes": 88688,
+    "width": 960,
+    "height": 720,
+    "sha256": "2fc1312873c8d946b0287b92141c6578fc49253379735acb1492480f7f76144d"
+  },
+  "recovery-care-480.webp": {
+    "bytes": 37854,
+    "width": 480,
+    "height": 360,
+    "sha256": "917a4434a294b4b327256c306e83c777c259a7f9c34375a76374367df9519d5a"
+  },
+  "recovery-care-960.webp": {
+    "bytes": 120396,
+    "width": 960,
+    "height": 720,
+    "sha256": "ab6ffcf1eb481be9f7fb9ce0b4a6e1fae420ab9f623f9977c0eecd50ca3b4ebc"
+  }
+}
