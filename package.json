@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
     "prebuild": "node --test tests/care-assets.test.mjs",
-    "test:staging": "playwright test --config=playwright.staging.config.ts"
+    "test:staging": "playwright test --config=playwright.staging.config.ts",
+    "test:coverage": "node scripts/quality-audit.mjs"
   },
   "dependencies": {
     "next": "^16.0.0",
