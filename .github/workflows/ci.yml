@@ -21,6 +21,10 @@ jobs:
       - run: npm run typecheck
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - name: Exercise open-intake public wizard without live credentials
+        run: npm run test:e2e -- e2e/responsive-layout.spec.ts e2e/workspace-public.spec.ts --grep 'monthly service selection|monthly tier links|guest wizard|monthly plan can switch|service preview preselects|care discovery|find care opens|daily and monthly tabs|night plan preserves|invalid public selection|affordable monthly budgets'
+        env:
+          CARE_E2E_OPEN: 'true'
   database-schema:
     runs-on: ubuntu-latest
     services:
