@@ -20,13 +20,14 @@ export async function addAvailability(form:FormData){
  redirect('/account/availability?status='+(error?'failed':'saved'));
 }
 export async function requestPlan(form:FormData){
- const a=await authorize('family','/account/plans');
- const next=careDestination({plan:form.get('planId'),hours:form.get('hours')});const plan=carePlans.find(p=>p.id===form.get('planId'));const pref=monthlyPreference({service:plan?.serviceId,month:form.get('month'),hour:form.get('hour'),hours:form.get('hours'),days:form.get('days'),need:form.get('need')});if(!pref)redirect(next?next+'&status=invalid':'/account/plans?status=invalid');const address=await bookingAddress(a,form.get('addressId'));
+ const a=await currentAccount();if(!a||a.profile.role!=='family')redirect('/account');
+ const next=careDestination({plan:form.get('planId'),hours:form.get('hours'),day:form.get('month'),hour:form.get('hour'),visits:form.get('days'),address:form.get('addressId'),need:form.get('need')});
+ if(!await bookingIntakeOpen(a))redirect(next?.startsWith('/account/plans?')?next+'&status=disabled':'/account/plans?status=disabled');const plan=carePlans.find(p=>p.id===form.get('planId'));const pref=monthlyPreference({service:plan?.serviceId,month:form.get('month'),hour:form.get('hour'),hours:form.get('hours'),days:form.get('days'),need:form.get('need')});if(!pref)redirect(next?next+'&status=invalid':'/account/plans?status=invalid');const address=await bookingAddress(a,form.get('addressId'));
  if(!address)redirect(next?.startsWith('/account/plans?')?next+'&status=address':'/account/plans?status=address');
  const v=planPayload({planId:form.get('planId'),postalCode:address.postal_code,guardianConsent:form.get('guardianConsent')==='on',nonEmergency:form.get('nonEmergency')==='on'});
  if(!v||!carePlans.some(p=>p.id===v.planId&&p.frequency==='monthly'))redirect('/account/plans?status=invalid');
  const {error}=await a.client.from('care_plan_requests').insert({family_id:a.user.id,plan_id:v.planId,postal_code:v.postalCode,address_id:address.id,guardian_consent:v.guardianConsent,non_emergency:true,requested_month:pref.month,requested_hour:pref.hour,requested_minutes:pref.minutes,requested_days:pref.days,care_need:pref.need});
- redirect('/account/plans?status='+(error?'failed':'saved'));
+ redirect(error?(next?.startsWith('/account/plans?')?next+'&status=failed':'/account/plans?status=failed'):'/account/plans?status=saved');
 }
 export async function submitFeedback(form:FormData){
  const a=await authorize('family','/account/feedback');
