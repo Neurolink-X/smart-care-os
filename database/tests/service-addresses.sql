@@ -25,6 +25,8 @@ begin
  perform set_config('test.request_id',(select id::text from public.care_requests where idempotency_key='74000000-0000-4000-8000-000000000001'),true);
  insert into public.care_plan_requests(family_id,plan_id,postal_code,guardian_consent,non_emergency,address_id,requested_month,requested_hour,requested_minutes,requested_days,care_need) values(auth.uid(),'elder-month','208001',false,true,aid,(date_trunc('month',now() at time zone 'Asia/Kolkata')+interval '1 month')::date,9,240,24,'daily-living');
  perform set_config('test.plan_id',(select id::text from public.care_plan_requests where plan_id='elder-month'),true);
+ insert into public.care_plan_requests(family_id,plan_id,postal_code,guardian_consent,non_emergency,address_id,requested_month,requested_hour,requested_minutes,requested_days,care_need) values(auth.uid(),'recovery-month','208001',false,true,aid,(date_trunc('month',now() at time zone 'Asia/Kolkata')+interval '1 month')::date,9,240,12,'mobility');
+ perform set_config('test.recovery_plan',(select id::text from public.care_plan_requests where plan_id='recovery-month'),true);
  if (select phone from public.care_visit_address(current_setting('test.request_id')::uuid))<>'9876543210' then raise exception 'Owner address unavailable';end if;
  begin insert into public.care_requests(family_id,service_id,postal_code,shift,guardian_consent,non_emergency,idempotency_key,address_id) values(auth.uid(),'elder-care','208002','day',false,true,gen_random_uuid(),aid);raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
  begin insert into public.care_requests(family_id,service_id,postal_code,shift,guardian_consent,non_emergency,idempotency_key) values(auth.uid(),'elder-care','208001','day',false,true,gen_random_uuid());raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
@@ -106,6 +108,21 @@ do $$begin
  begin insert into public.care_plan_requests(family_id,plan_id,postal_code,guardian_consent,non_emergency,address_id) values(auth.uid(),'baby-month','208001',true,true,current_setting('test.address_id')::uuid);raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
 end$$;
 reset role;
+-- Recovery quote and activation must use recovery rates, not elderly alias.
+update care_private.subscription_control set enabled=true;
+insert into care_private.rate_cards(id,postal_code,service_id,shift,effective_from,hourly_pay_paise,minimum_pay_paise,overhead_bps,margin_bps,tax_bps,approved_by) values('75000000-0000-4000-8000-000000000002','208001','recovery-care','day',now()-interval '1 day',15000,15000,0,0,0,'71000000-0000-4000-8000-000000000004');
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"71000000-0000-4000-8000-000000000004","session_id":"72000000-0000-4000-8000-000000000004","aal":"aal2"}',true);
+select set_config('test.recovery_cycle',public.care_monthly_quote(current_setting('test.recovery_plan')::uuid,(date_trunc('month',now() at time zone 'Asia/Kolkata')+interval '1 month')::date,'day',240,12,9)::text,true);
+select set_config('request.jwt.claims','{"sub":"71000000-0000-4000-8000-000000000001","session_id":"72000000-0000-4000-8000-000000000001","aal":"aal1"}',true);
+select public.care_monthly_manage(current_setting('test.recovery_cycle')::uuid,'accept');
+select set_config('request.jwt.claims','{"sub":"71000000-0000-4000-8000-000000000004","session_id":"72000000-0000-4000-8000-000000000004","aal":"aal2"}',true);
+select public.care_monthly_manage(current_setting('test.recovery_cycle')::uuid,'activate');
+reset role;
+do $$begin
+ if (select count(*) from public.care_requests where monthly_cycle_id=current_setting('test.recovery_cycle')::uuid and service_id='recovery-care' and address_id=current_setting('test.address_id')::uuid and care_need='mobility')<>12 then raise exception 'Recovery recurring lifecycle failed';end if;
+ if (select rate_id from care_private.monthly_cycles where id=current_setting('test.recovery_cycle')::uuid) is distinct from '75000000-0000-4000-8000-000000000002'::uuid then raise exception 'Wrong recovery rate';end if;
+end$$;
 -- Generated monthly visits inherit the immutable original address, even after archive.
 insert into care_private.monthly_cycles(id,plan_request_id,family_id,rate_id,period_start,period_end,shift,minutes,shift_days,start_hour,subtotal_paise,tax_paise,status,expires_at)
 values('77000000-0000-4000-8000-000000000001',current_setting('test.plan_id')::uuid,'71000000-0000-4000-8000-000000000001','75000000-0000-4000-8000-000000000001','2030-01-01','2030-02-01','day',120,24,9,480000,0,'active',now()+interval '1 day');
@@ -113,5 +130,18 @@ insert into public.care_requests(family_id,service_id,postal_code,shift,guardian
 values('71000000-0000-4000-8000-000000000001','elder-care','208001','day',false,true,'74000000-0000-4000-8000-000000000002','77000000-0000-4000-8000-000000000001','2030-01-01 03:30+00','2030-01-01 05:30+00');
 do $$begin
  if (select address_id from public.care_requests where idempotency_key='74000000-0000-4000-8000-000000000002') is distinct from current_setting('test.address_id')::uuid then raise exception 'Recurring address inheritance failed';end if;
+end$$;
+-- Check notifications are transactional and scoped; repeated same-state writes must not resend confirmation.
+do $$begin
+ if (select count(*) from public.care_notifications where owner_id='71000000-0000-4000-8000-000000000001' and kind='booking_confirmed')<>1 then raise exception 'Customer confirmation notification missing or duplicate';end if;
+ if (select count(*) from public.care_notifications where owner_id='71000000-0000-4000-8000-000000000003' and kind='booking_confirmed')<>1 then raise exception 'Worker confirmation notification missing or duplicate';end if;
+ if (select count(*) from public.care_notifications where owner_id='71000000-0000-4000-8000-000000000004' and kind='staff_new_request')<>1 then raise exception 'Staff request alert missing or duplicate';end if;
+ if (select count(*) from public.care_notifications where owner_id='71000000-0000-4000-8000-000000000001' and kind='monthly_activated')<>1 then raise exception 'Monthly activation alert missing';end if;
+ if exists(select 1 from public.care_notifications where owner_id='71000000-0000-4000-8000-000000000002') then raise exception 'Unrelated account notification';end if;
+end$$;
+update public.care_requests set status=status where id=current_setting('test.request_id')::uuid;
+update public.care_booking_offers set lifecycle_status=lifecycle_status where id='76000000-0000-4000-8000-000000000001';
+do $$begin
+ if (select count(*) from public.care_notifications where kind='booking_confirmed' and owner_id in ('71000000-0000-4000-8000-000000000001','71000000-0000-4000-8000-000000000003'))<>2 then raise exception 'Duplicate confirmation on no-op';end if;
 end$$;
 rollback;
