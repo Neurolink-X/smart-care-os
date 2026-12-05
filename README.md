@@ -24,3 +24,6 @@ Use a private secrets manager, separate production/staging databases, row-level 
 - Gated Supabase authentication, role-aware account views, five service detail pages, family request intake, caregiver applications and internal shortlist logic.
 - SQL drafts 001 and 002 require isolated staging validation. Both account access and intake are disabled by default; database intake is independently disabled. No live bookings or automatic approvals.
 - Pending: dedicated database, verified account provisioning, secure document upload, review and dispatch transactions, rate limits, full audit events, dependency lockfile and integration testing.
+
+## Care operations extension
+Six daily/monthly plan options, quote request intake, caregiver availability slots, feedback and complaint intake, PWA manifest and icon. SQL draft 003 is not deployed. Subscription activation, payments, earnings, review operations, notification delivery and automatic allocation remain gated and incomplete. No fake payments or live care confirmations.

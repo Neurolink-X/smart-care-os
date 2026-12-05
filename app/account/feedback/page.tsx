@@ -1,0 +1,11 @@
+import {redirect} from 'next/navigation';
+import {currentAccount} from '../../../lib/auth/server';
+import {submitFeedback} from '../operations-actions';
+export const dynamic='force-dynamic';
+export default async function Feedback({searchParams}:{searchParams:Promise<{status?:string}>}){
+ const a=await currentAccount();if(!a||a.profile.role!=='family')redirect('/account');
+ const {status}=await searchParams;
+ const {data:requests}=await a.client.from('care_requests').select('id,service_id,status').order('created_at',{ascending:false}).limit(50);
+ const {data:feedback,error}=await a.client.from('care_feedback').select('id,kind,rating,category,status').order('created_at',{ascending:false}).limit(30);
+ return <main><a href="/account">← Account</a><section><h1>Feedback & support</h1><p>For an immediate safety emergency, call 112. This form is not monitored for emergency response. Reviews require completed care.</p>{status&&<p role="status">{status==='saved'?'Feedback saved.':'Feedback could not be saved.'}</p>}{process.env.CARE_INTAKE_ENABLED==='true'&&!!requests?.length&&<div className="steps"><form className="form" action={submitFeedback}><h2>Rate completed care</h2><input type="hidden" name="kind" value="review"/><label>Request<select name="requestId" required>{requests.filter(r=>r.status==='completed').map(r=><option key={r.id} value={r.id}>{r.service_id} · {r.id.slice(0,8)}</option>)}</select></label><label>Rating<select name="rating">{[5,4,3,2,1].map(n=><option key={n}>{n}</option>)}</select></label><button className="primary">Submit rating</button></form><form className="form" action={submitFeedback}><h2>Raise concern</h2><input type="hidden" name="kind" value="complaint"/><label>Request<select name="requestId" required>{requests.map(r=><option key={r.id} value={r.id}>{r.service_id} · {r.id.slice(0,8)}</option>)}</select></label><label>Category<select name="category">{['attendance','conduct','billing','safety','other'].map(c=><option key={c}>{c}</option>)}</select></label><button className="primary">Submit concern</button></form></div>}<h2>My feedback</h2>{error?<p>Feedback could not be loaded.</p>:feedback?.length?<div className="services">{feedback.map(f=><article key={f.id}><h3>{f.kind}</h3><p>{f.rating?f.rating+' / 5':f.category}</p><p>{f.status}</p></article>)}</div>:<p>No feedback recorded.</p>}</section></main>;
+}

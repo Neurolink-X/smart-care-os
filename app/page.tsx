@@ -2,7 +2,7 @@ import { services } from '../lib/care.mjs';
 import RequestForm from './request-form';
 export default function Home(){
   return <>
-    <header><a className="brand" href="/">Smart<span>Care</span></a><nav aria-label="Main"><a href="#services">Services</a><a href="/login">Sign in</a><a className="nav-action" href="#request">Find care</a></nav></header>
+    <header><a className="brand" href="/">Smart<span>Care</span></a><nav aria-label="Main"><a href="/plans">Care plans</a><a href="#services">Services</a><a href="/login">Sign in</a><a className="nav-action" href="#request">Find care</a></nav></header>
     <main>
       <section className="hero"><div className="hero-copy"><p className="eyebrow">CARE FOR EVERY GENERATION</p><h1>Care at home.<br/>Peace of mind.</h1><p>Find the right support for your little ones, older loved ones and recovery at home.</p><a className="primary" href="#request">Explore your care needs</a><p className="note">Platform in development · No live bookings yet</p></div><div className="hero-panel"><p className="eyebrow">OUR CARE APPROACH</p><h2>People first.<br/>Safety always.</h2><ul><li>Identity and background screening</li><li>Role-specific credential checks</li><li>Care scope and guardian approval</li><li>Managed support and escalation</li></ul><p className="note">Planned safeguards; operational verification is required before launch.</p></div></section>
       <section id="services"><p className="eyebrow">CARE SERVICES</p><h2>Support that fits your family</h2><div className="services">{services.map(s=><article key={s.id}><span className="tag">{s.clinical?'Clinical':'Non-clinical'}</span><h3>{s.title}</h3><p>{s.description}</p><a href={"/services/"+s.id}>View service →</a></article>)}</div></section>
