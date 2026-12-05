@@ -106,7 +106,7 @@ create function public.care_monthly_list(p_staff boolean) returns table(id uuid,
 create function public.care_monthly_manage(p_id uuid,p_action text) returns void language sql security invoker set search_path='' as $$select care_private.monthly_manage(p_id,p_action)$$;
 revoke all on function public.care_monthly_quote(uuid,date,text,integer,integer,integer),public.care_monthly_list(boolean),public.care_monthly_manage(uuid,text) from public,anon,authenticated;
 grant execute on function public.care_monthly_quote(uuid,date,text,integer,integer,integer),public.care_monthly_list(boolean),public.care_monthly_manage(uuid,text) to authenticated;
-create or replace function care_private.price_offer() returns trigger language plpgsql security definer set search_path='' as $
+create or replace function care_private.price_offer() returns trigger language plpgsql security definer set search_path='' as $$
 declare req public.care_requests%rowtype; rate care_private.rate_cards%rowtype; pay bigint; overhead bigint; subtotal bigint; tax bigint; duration numeric;
 begin
  select * into req from public.care_requests where id=new.request_id;
@@ -124,6 +124,6 @@ begin
  tax:=ceil(subtotal::numeric*rate.tax_bps/10000);
  new.rate_card_id:=rate.id;new.caregiver_pay_paise:=pay;new.service_subtotal_paise:=subtotal;new.tax_paise:=tax;new.family_price_paise:=subtotal+tax;
  return new;
-end $;
+end $$;
 
 commit;
