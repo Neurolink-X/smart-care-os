@@ -4,10 +4,12 @@ import {currentAccount} from '../../lib/auth/server';
 import {dashboardConfig} from '../../lib/workspace-dashboard.mjs';
 import {loadWorkspaceDashboard} from '../../lib/workspace-dashboard.server';
 import {serviceName,statusName} from '../../lib/display';
+type DashboardLink={label:string;href:string;group:string;description:string};
+type DashboardConfig={title:string;subtitle:string;roleLabel:string;primary:DashboardLink|undefined;focus:DashboardLink[];links:DashboardLink[];history:string|null};
 export const dynamic='force-dynamic';
 export default async function Account(){
  const a=await currentAccount();if(!a)redirect('/auth/access');
- const c=dashboardConfig(a.profile.role);if(!c||!c.primary)redirect('/login?status=disabled');
+ const c=dashboardConfig(a.profile.role) as DashboardConfig|null;if(!c||!c.primary)redirect('/login?status=disabled');
  const {metrics,recent,recentError,operationsOpen}=await loadWorkspaceDashboard(a);
  const groups=[...new Set(c.links.map(x=>x.group))];
  return <main className="account-overview unified-dashboard">
