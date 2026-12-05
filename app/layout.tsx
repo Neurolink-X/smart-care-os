@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import './globals.css';
 import ThemeControl from './components/theme-control';
@@ -6,6 +6,7 @@ import RouteTop from './components/route-top';
 import InstallApp from './components/install-app';
 import {brand} from '../lib/brand.mjs';
 import {seoOrigin} from '../lib/seo.mjs';
+export const viewport:Viewport={themeColor:brand.theme};
 const origin=seoOrigin(process.env.CARE_APP_URL);
 export const metadata: Metadata = {
   title:brand.name+' | '+brand.tagline,
