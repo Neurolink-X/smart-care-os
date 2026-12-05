@@ -10,8 +10,9 @@ export default function InstallApp(){
   const available=(e:Event)=>{e.preventDefault();setPrompt(e as InstallEvent);};
   const done=()=>{setInstalled(true);setPrompt(null);setHelp(false);};
   window.addEventListener('beforeinstallprompt',available);window.addEventListener('appinstalled',done);standalone.addEventListener('change',sync);
-  if('serviceWorker' in navigator&&window.isSecureContext){navigator.serviceWorker.register('/sw.js').catch(()=>{});}
-  return ()=>{window.removeEventListener('beforeinstallprompt',available);window.removeEventListener('appinstalled',done);standalone.removeEventListener('change',sync);};
+  const register=()=>{if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('/sw.js').catch(()=>{});};
+  if(document.readyState==='complete')register();else window.addEventListener('load',register,{once:true});
+  return ()=>{window.removeEventListener('load',register);window.removeEventListener('beforeinstallprompt',available);window.removeEventListener('appinstalled',done);standalone.removeEventListener('change',sync);};
  },[]);
  async function install(){if(!prompt){setHelp(v=>!v);return;}setBusy(true);try{await prompt.prompt();await prompt.userChoice;}catch{}finally{setPrompt(null);setBusy(false);}}
  if(installed||(!prompt&&!ios))return null;

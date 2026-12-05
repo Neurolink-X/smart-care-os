@@ -98,4 +98,29 @@ do $$begin
  begin insert into public.caregiver_applications(caregiver_id,service_id) values ('10000000-0000-4000-8000-000000000003','baby-care');raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
 end$$;
 reset role;
+
+-- Account type is immutable for self-service users, even when calling the RPC directly.
+insert into auth.users(id,email_confirmed_at) values
+ ('61000000-0000-4000-8000-000000000001',now()),('61000000-0000-4000-8000-000000000002',now());
+insert into auth.sessions(id,user_id) values
+ ('62000000-0000-4000-8000-000000000001','61000000-0000-4000-8000-000000000001'),
+ ('62000000-0000-4000-8000-000000000002','61000000-0000-4000-8000-000000000002');
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"61000000-0000-4000-8000-000000000001","session_id":"62000000-0000-4000-8000-000000000001","aal":"aal1"}',true);
+do $$begin
+ perform public.care_request_account('family');
+ perform public.care_request_account('caregiver');
+ if not exists(select 1 from public.care_accounts where id=auth.uid() and role='family' and not active and approval_status='pending') then raise exception 'Customer role overwritten';end if;
+ begin perform public.care_request_account('super_admin');raise exception 'UNEXPECTED';exception when invalid_parameter_value then null;end;
+ begin update public.care_accounts set role='super_admin' where id=auth.uid();raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
+end$$;
+select set_config('request.jwt.claims','{"sub":"61000000-0000-4000-8000-000000000002","session_id":"62000000-0000-4000-8000-000000000002","aal":"aal1"}',true);
+do $$begin
+ perform public.care_request_account('caregiver');
+ perform public.care_request_account('family');
+ if not exists(select 1 from public.care_accounts where id=auth.uid() and role='caregiver' and not active and approval_status='pending') then raise exception 'Professional role overwritten';end if;
+ if exists(select 1 from public.care_accounts where id='61000000-0000-4000-8000-000000000001') then raise exception 'Cross-account profile disclosure';end if;
+ begin insert into public.caregiver_applications(caregiver_id,service_id) values(auth.uid(),'baby-care');raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
+end$$;
+reset role;
 rollback;

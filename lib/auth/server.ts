@@ -20,8 +20,8 @@ export const currentAccount=cache(async function currentAccount(){
   const {data:{user},error}=await client.auth.getUser();
   if(isTransientAuth(error)){await recordIncident('account_lookup_failed','auth');throw new Error('Account temporarily unavailable');}
   if(error||!user||!user.email_confirmed_at||user.is_anonymous)return null;
-  const {data:profile,error:profileError}=await client.from('care_accounts').select('id,role,active').eq('id',user.id).maybeSingle();
+  const {data:profile,error:profileError}=await client.from('care_accounts').select('id,role,active,approval_status').eq('id',user.id).maybeSingle();
   if(profileError){await recordIncident('account_lookup_failed','database');throw new Error('Account temporarily unavailable');}
-  if(!profile?.active)return null;
+  if(!profile?.active||profile.approval_status!=='approved')return null;
   return {client,user,profile};
 });

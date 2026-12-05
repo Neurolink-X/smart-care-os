@@ -1,7 +1,7 @@
 'use server';
 import {redirect} from 'next/navigation';
 import {careClient} from '../../lib/auth/server';
-import {verifiedIdentity} from '../../lib/auth/session';
+import {verifiedIdentity,ownProfile} from '../../lib/auth/session';
 import {safeCareDestination,continuePath} from '../../lib/care-continuation.mjs';
 import {emailInput,newPassword,otpInput,requestedRole,brandedUrl} from '../../lib/auth/input.mjs';
 import {isTransientAuth} from '../../lib/resilience.mjs';
@@ -48,6 +48,10 @@ export async function requestAccess(f:FormData){
  if(process.env.CARE_REGISTRATION_ENABLED!=='true')redirect(continuePath('/auth/access',next,'disabled'));
  const role=requestedRole(f.get('role'));
  if(!role||f.get('adult')!=='on')redirect(continuePath('/auth/access',next,'invalid'));
+ const existing=await ownProfile(a);
+ if(existing)redirect(continuePath('/auth/access',next,existing.role===role?'saved':'role_locked'));
  const {error}=await a.client.rpc('care_request_account',{p_role:role});
- redirect(continuePath('/auth/access',next,error?'failed':'saved'));
+ if(error)redirect(continuePath('/auth/access',next,'failed'));
+ const saved=await ownProfile(a);
+ redirect(continuePath('/auth/access',next,saved?.role===role?'saved':saved?'role_locked':'failed'));
 }

@@ -11,6 +11,6 @@ export default function MobileMenu(){
   document.addEventListener('keydown',key);document.addEventListener('pointerdown',outside);
   return()=>{document.removeEventListener('keydown',key);document.removeEventListener('pointerdown',outside)};
  },[open]);
- const links=[['Home','/'],['Explore services','/services'],['Care plans','/plans'],['Monthly plans','/plans/monthly'],['Find care','/find-care'],['How care works','/how-it-works'],['Caregiver opportunities','/caregivers'],['Safety & verification','/safety'],['About','/about'],['Help centre','/help'],['Sign in','/login']];
+ const links=[['Home','/'],['Explore services','/services'],['Care plans','/plans'],['Monthly plans','/plans/monthly'],['Find care','/find-care'],['How care works','/how-it-works'],['Caregiver opportunities','/caregivers'],['Safety & verification','/safety'],['About','/about'],['Help centre','/help'],['Create customer account','/register'],['Register as a professional','/register?next=%2Faccount%2Fapply'],['Sign in','/login']];
  return <div className="care-mobile-menu" ref={root}><button type="button" ref={trigger} className="care-menu-trigger" aria-label={open?'Close menu':'Open menu'} aria-expanded={open} aria-controls="care-mobile-links" onClick={()=>setOpen(v=>!v)}><span>Menu</span><span aria-hidden="true">{open?'×':'☰'}</span></button><nav id="care-mobile-links" aria-label="Mobile menu" hidden={!open}>{links.map(([name,href])=><Link key={href} href={href} prefetch={false} onClick={()=>setOpen(false)}>{name}</Link>)}</nav></div>;
 }
