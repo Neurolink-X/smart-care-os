@@ -161,3 +161,48 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 
 /* Registration controls must not inherit mobile header-only link hiding. */
 .auth-main .registration-choice a{display:flex!important;visibility:visible}.auth-card fieldset{min-width:0;border:1px solid var(--border);border-radius:12px;padding:12px;display:grid;gap:12px}.auth-card legend{font-weight:700;padding:0 6px}.auth-card fieldset .check{align-items:flex-start}.auth-card fieldset input[type=radio]{width:18px;min-width:18px;height:18px;margin-top:4px}
+
+/* Daykin: unified hero photography, icon navigation and compact footer. */
+.care-header .care-menu-trigger{width:44px;height:44px;min-width:44px;padding:0;display:inline-flex;justify-content:center;align-items:center;border-radius:12px}
+.care-header .care-menu-trigger svg{display:block;flex:none}
+.care-home .care-hero-integrated{display:block;position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(125deg,var(--soft),var(--surface) 75%);min-height:0}
+.care-home .care-hero-integrated .care-hero-copy{position:relative;background:transparent;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr);grid-template-areas:"intro art" "services art" "actions art" "note art";gap:12px 24px;padding:clamp(24px,4vw,56px);align-items:center}
+.care-hero-integrated .care-hero-intro{grid-area:intro;min-width:0}
+.care-hero-integrated .care-hero-intro h1{margin:10px 0 12px}
+.care-hero-integrated .care-hero-intro>p:not(.eyebrow){font-size:clamp(15px,1.5vw,20px);margin:0;color:var(--muted)}
+.care-hero-integrated .care-hero-middle{display:contents}
+.care-hero-integrated .care-hero-services{grid-area:services;margin:0;position:relative;z-index:1}
+.care-hero-integrated .care-hero-actions{grid-area:actions;position:relative;z-index:1;margin:6px 0 0}
+.care-hero-integrated .care-launch-note{grid-area:note;margin:0;position:relative;z-index:1}
+.care-home .care-hero-integrated .care-hero-art{grid-area:art;position:relative;align-self:stretch;display:flex;align-items:center;overflow:hidden;min-width:0;min-height:0;background:transparent;margin:0 -24px 0 0}
+.care-home .care-hero-integrated .care-hero-art .care-photo{width:100%;height:100%;min-height:0;max-height:460px;object-fit:cover!important;object-position:70% center;border-radius:0;aspect-ratio:auto;mask-image:linear-gradient(90deg,transparent 0%,#000 25%,#000 96%,transparent 100%);-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 25%,#000 96%,transparent 100%)}
+.care-footer .care-footer-grid{gap:18px;grid-template-columns:1.1fr 1fr 1fr 1fr 1fr}
+.care-footer .care-footer-grid>div>a:not(.brand){min-height:0;margin:0;padding:5px 0;line-height:1.35;font-size:14px;display:block}
+.care-footer .care-footer-grid h2{margin:0 0 5px;font-size:14px}
+.care-footer .care-footer-grid p{margin:8px 0;font-size:13px;line-height:1.5}
+.care-footer .care-footer-bottom{margin-top:14px;padding-top:12px}
+.care-footer .care-footer-bottom a{color:inherit}
+.care-route-loading{position:fixed;top:0;left:0;right:0;height:3px;z-index:100;pointer-events:none;background:transparent}
+.care-route-loading>span[aria-hidden]{height:100%;width:38%;display:block;background:var(--brand-blue,#1557D6);animation:daykin-route-progress 1s ease-in-out infinite}
+@keyframes daykin-route-progress{from{transform:translateX(-100%)}to{transform:translateX(270%)}}
+@media(prefers-reduced-motion:reduce){.care-route-loading>span[aria-hidden]{animation:none;width:100%}}
+@media(max-width:900px){.care-footer .care-footer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px}.care-footer .care-footer-grid>div:first-child{grid-column:1/-1}}
+@media(max-width:760px){
+ .care-header .care-header-inner{gap:8px;padding-inline:12px;min-height:60px}
+ .care-header .daykin-artwork{width:clamp(115px,38vw,155px)}
+ .care-header .care-header-actions{margin-left:auto}
+ .care-home .care-hero-integrated .care-hero-copy{grid-template-columns:minmax(0,1fr);grid-template-areas:"intro" "middle" "actions" "note";padding:20px 16px 16px;gap:14px}
+ .care-home .care-hero-integrated .care-hero-intro h1{font-size:clamp(29px,7.5vw,42px);line-height:1.12;letter-spacing:-.035em}
+ .care-hero-integrated .care-hero-middle{grid-area:middle;display:grid;grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);align-items:center;min-height:185px;gap:0;margin-right:-16px;position:relative}
+ .care-hero-integrated .care-hero-services{grid-area:auto;display:grid;grid-template-columns:1fr;gap:8px;align-content:center}
+ .care-hero-integrated .care-hero-services a{font-size:12px;line-height:1.35;gap:4px;white-space:normal}
+ .care-home .care-hero-integrated .care-hero-art{grid-area:auto;height:100%;min-height:185px;margin:0;align-self:stretch}
+ .care-home .care-hero-integrated .care-hero-art .care-photo{position:absolute;inset:0;width:100%;height:100%;object-position:72% center;mask-image:linear-gradient(90deg,transparent,#000 20%),linear-gradient(0deg,transparent,#000 15%,#000 86%,transparent);mask-composite:intersect;-webkit-mask-image:linear-gradient(90deg,transparent,#000 20%),linear-gradient(0deg,transparent,#000 15%,#000 86%,transparent);-webkit-mask-composite:source-in}
+ .care-hero-integrated .care-hero-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .care-hero-integrated .care-hero-actions a{padding:9px 6px;min-height:44px;font-size:13px;line-height:1.3;text-align:center}
+ .care-hero-integrated .care-launch-note{font-size:12px}
+ .care-footer{padding:20px 16px 12px}
+ .care-footer .care-footer-grid>div>a:not(.brand){padding:7px 0;font-size:13px}
+ .care-footer .care-footer-grid{gap:12px 16px}
+}
+@media(max-width:340px){.care-header .daykin-artwork{width:108px}.care-header .care-header-actions .primary{font-size:12px;padding-inline:8px}.care-hero-integrated .care-hero-services a{font-size:11px}}
