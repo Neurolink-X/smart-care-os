@@ -83,3 +83,47 @@ body { font-family: var(--daykin-body-font); line-height: 1.55; }
   .care-footer .care-footer-grid { gap: 16px 12px; }
   .care-footer .care-footer-grid > .care-footer-group > a { overflow-wrap: anywhere; }
 }
+
+/* One card per task: use the full available content column, not stacked padded shells. */
+.care-public .monthly-budget-section{background:transparent;padding:0;border-radius:0}
+.care-public .monthly-budget-section .monthly-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.care-public .monthly-budget-section .monthly-card{display:flex;flex-direction:column;min-width:0}
+.care-public .monthly-budget-section .monthly-card .care-photo{width:100%;height:auto;min-height:0;max-height:none;aspect-ratio:4/3;object-fit:contain;margin:0}
+.care-public .monthly-budget-section .monthly-copy{flex:1;padding:clamp(14px,2vw,22px);gap:4px}
+.care-public .monthly-budget-section .monthly-copy>p{margin:0 0 8px}
+.care-public .monthly-budget-section .monthly-copy .tag{margin:0 0 4px}
+.care-public .monthly-budget-section .monthly-copy .primary{margin-top:auto}
+.care-public .monthly-budget-note{padding:10px 0;background:transparent;margin:10px 0!important}
+.care-public .care-journey{padding:0;background:transparent;align-items:start;gap:20px;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+.care-journey .care-finder-copy{display:grid;gap:12px;min-width:0}
+.care-journey .care-selection-summary,.care-budget-disclosure{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;min-width:0}
+.care-journey .care-selection-summary h2{font-size:clamp(21px,3vw,30px);line-height:1.2;letter-spacing:-.025em;margin:0 0 8px}
+.care-journey .care-selection-summary p{font-size:14px;margin:0 0 8px}
+.care-budget-disclosure summary{cursor:pointer;font-weight:700;line-height:1.4}
+.care-budget-disclosure .monthly-tier-list{margin:10px 0;gap:0}
+.care-budget-disclosure .monthly-tier{border:0;border-radius:0;border-bottom:1px solid var(--border);padding:10px 0}
+.care-budget-disclosure .note{font-size:13px;margin:10px 0 0;line-height:1.5}
+.care-journey .care-finder-form{width:100%;padding:clamp(16px,2vw,24px);box-shadow:none;min-width:0;scroll-margin-top:12px}
+.care-journey .care-finder-form h3{margin:0 0 8px;font-size:22px}
+.care-journey .care-form-intro{font-size:14px;color:var(--muted);margin:0 0 16px}
+.care-journey .care-finder-emergency{font-size:12px;color:var(--muted);margin:12px 0 0}
+.care-public .care-next-steps{padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
+.care-next-steps h2{font-size:22px;line-height:1.25}
+.care-next-steps ol{display:grid;gap:10px;padding-left:22px;margin:0}
+.care-next-steps li strong,.care-next-steps li span{display:block}
+.care-next-steps li span{font-size:14px;color:var(--muted)}
+.care-next-steps .note{margin:12px 0 0}
+@media(max-width:760px){
+ .care-public{padding-inline:12px}
+ .care-public .monthly-budget-section .monthly-grid{grid-template-columns:minmax(0,1fr)}
+ .care-public .care-journey{grid-template-columns:minmax(0,1fr);gap:12px}
+ .care-journey .care-finder-form{padding:16px}
+ .care-journey .care-finder-form .form{width:100%;padding:0}
+ .care-journey .care-selection-summary,.care-budget-disclosure{padding:14px}
+ .care-journey .care-budget-disclosure .monthly-tier{grid-template-columns:minmax(0,1fr) auto}
+ .care-journey .care-budget-disclosure .monthly-tier>div:last-child{text-align:right}
+ .care-public .care-page-intro{padding:16px;margin-bottom:14px}
+ .care-public .care-page-intro h1{margin-bottom:8px}
+ .workspace-content .care-account-request{background:transparent;padding:0;gap:12px}
+ .workspace-content .care-account-request .form{border:1px solid var(--border);padding:16px}
+}
