@@ -5,16 +5,17 @@ import {useState,type FormEvent} from 'react';
 import {previewWithRecovery} from '../lib/preview-recovery.mjs';
 import {services} from '../lib/care.mjs';
 import {carePlans} from '../lib/plans.mjs';
-export default function RequestForm({initialService='elder-care',initialShift='day',allowContinue=false,monthlyPlan,signedIn=false}:{initialService?:string;initialShift?:'day'|'night'|'live-in';allowContinue?:boolean;monthlyPlan?:string;signedIn?:boolean}={}){
+export default function RequestForm({initialService='elder-care',initialShift='day',allowContinue=false,monthlyPlan,initialHours,signedIn=false}:{initialService?:string;initialShift?:'day'|'night'|'live-in';allowContinue?:boolean;monthlyPlan?:string;initialHours?:number;signedIn?:boolean}={}){
   const monthly=carePlans.find(p=>p.id===monthlyPlan&&p.frequency==='monthly'&&p.serviceId===initialService);
   const [serviceId,setService]=useState(services.some(s=>s.id===initialService)?initialService:'elder-care');
   const [shift,setShift]=useState(monthly?'day':initialShift);
+  const [hours,setHours]=useState(String(initialHours??4));
   const [checked,setChecked]=useState(false);
   const [message,setMessage]=useState('');
   const [busy,setBusy]=useState(false);
-  const destination=careDestination({service:serviceId,shift,plan:monthly?.id});
+  const destination=careDestination({service:serviceId,shift,plan:monthly?.id,hours});
   // When intake is open, address and consent are collected once in the protected request.
-  if(allowContinue)return <div className="form"><label>Care service<select value={serviceId} onChange={e=>setService(e.target.value)}>{services.filter(s=>!monthly||s.id===monthly.serviceId).map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</select></label><label>Preferred shift<select value={shift} onChange={e=>setShift(e.target.value as typeof shift)}><option value="day">Day</option>{!monthly&&<><option value="night">Night</option><option value="live-in">Live-in</option></>}</select></label><p className="note">{signedIn?'Choose a saved address or add one in your account.':'Sign in or create a customer account to enter your full service address once.'} Your final price and availability require review.</p><Link className="primary" href={continuePath('/auth/access',destination)} prefetch={false}>{signedIn?(monthly?'Continue to monthly quote':'Continue to care request'):'Continue with account'} →</Link></div>;
+  if(allowContinue)return <div className="form"><label>Care service<select value={serviceId} onChange={e=>setService(e.target.value)}>{services.filter(s=>!monthly||s.id===monthly.serviceId).map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</select></label><label>Preferred shift<select value={shift} onChange={e=>setShift(e.target.value as typeof shift)}><option value="day">Day</option>{!monthly&&<><option value="night">Night</option></>}</select></label>{monthly&&<label>Hours per visit<select value={hours} onChange={e=>setHours(e.target.value)}>{[2,4,8].map(h=><option key={h} value={h}>{h} hours</option>)}</select></label>}<p className="note">{signedIn?'Choose a saved address or add one in your account.':'Sign in or create a customer account to enter your full service address once.'} Your final price and availability require review.</p><Link className="primary" href={continuePath('/auth/access',destination)} prefetch={false}>{signedIn?(monthly?'Continue to monthly quote':'Continue to care request'):'Continue with account'} →</Link></div>;
   async function submit(e:FormEvent<HTMLFormElement>){
     e.preventDefault(); if(busy)return; setBusy(true);setMessage('');setChecked(false);
     const f=new FormData(e.currentTarget);

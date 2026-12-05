@@ -3,24 +3,27 @@ import {redirect} from 'next/navigation';
 import {currentAccount} from '../../lib/auth/server';
 import {bookingAddress} from '../../lib/address-server';
 import {careDestination} from '../../lib/care-continuation.mjs';
+import {dailyPreference} from '../../lib/booking-preferences.mjs';
 import {requestPayload,multiApplicationPayload} from '../../lib/intake.mjs';
 import {revalidatePath} from 'next/cache';
 export async function submitCareRequest(form:FormData){
   const account=await currentAccount();
   if(!account||account.profile.role!=='family')redirect('/account');
   if(process.env.CARE_INTAKE_ENABLED!=='true')redirect('/account/new-request?status=disabled');
-  const next=careDestination({service:form.get('serviceId'),shift:form.get('shift')});
+  const pref=dailyPreference({service:form.get('serviceId'),date:form.get('date'),time:form.get('time'),hours:form.get('hours'),need:form.get('need')});
+  const next=careDestination({service:form.get('serviceId'),shift:pref?.shift});
+  if(!pref)redirect(next?next+'&status=invalid':'/account/new-request?status=invalid');
   const address=await bookingAddress(account,form.get('addressId'));
   if(!address)redirect(next?next+'&status=address':'/account/new-request?status=address');
-  const parsed=requestPayload({serviceId:form.get('serviceId'),postalCode:address.postal_code,shift:form.get('shift'),guardianConsent:form.get('guardianConsent')==='on',emergency:form.get('notEmergency')!=='on',idempotencyKey:form.get('idempotencyKey')});
+  const parsed=requestPayload({serviceId:form.get('serviceId'),postalCode:address.postal_code,shift:pref.shift,guardianConsent:form.get('guardianConsent')==='on',emergency:form.get('notEmergency')!=='on',idempotencyKey:form.get('idempotencyKey')});
   if(!parsed.ok||!parsed.value)redirect(next?next+'&status=invalid':'/account/new-request?status=invalid');
   const v=parsed.value;
-  const row={family_id:account.user.id,service_id:v.serviceId,postal_code:v.postalCode,address_id:address.id,shift:v.shift,guardian_consent:v.guardianConsent,non_emergency:true,idempotency_key:v.idempotencyKey};
+  const row={family_id:account.user.id,service_id:v.serviceId,postal_code:v.postalCode,address_id:address.id,shift:v.shift,guardian_consent:v.guardianConsent,non_emergency:true,idempotency_key:v.idempotencyKey,requested_start:pref.start,requested_end:pref.end,care_need:pref.need};
   const {error}=await account.client.from('care_requests').insert(row);
   if(error){
     if(error.code==='23505'){
-      const {data:existing}=await account.client.from('care_requests').select('id,service_id,postal_code,shift,guardian_consent,address_id').eq('family_id',account.user.id).eq('idempotency_key',v.idempotencyKey).maybeSingle();
-      if(existing&&existing.service_id===v.serviceId&&existing.postal_code===v.postalCode&&existing.address_id===address.id&&existing.shift===v.shift&&existing.guardian_consent===v.guardianConsent){revalidatePath('/account');redirect('/account/requests?status=created');}
+      const {data:existing}=await account.client.from('care_requests').select('id,service_id,postal_code,shift,guardian_consent,address_id,requested_start,requested_end,care_need').eq('family_id',account.user.id).eq('idempotency_key',v.idempotencyKey).maybeSingle();
+      if(existing&&existing.service_id===v.serviceId&&existing.postal_code===v.postalCode&&existing.address_id===address.id&&existing.shift===v.shift&&existing.guardian_consent===v.guardianConsent&&Date.parse(existing.requested_start)===Date.parse(pref.start)&&Date.parse(existing.requested_end)===Date.parse(pref.end)&&existing.care_need===pref.need){revalidatePath('/account');redirect('/account/requests?status=created');}
     }
     redirect(next?next+'&status=failed':'/account/new-request?status=failed');
   }

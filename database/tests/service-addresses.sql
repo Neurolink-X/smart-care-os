@@ -20,10 +20,10 @@ begin
  aid:=public.care_save_address('Home','Adult Test','9876543210','12 Test Road','Test locality','','Kanpur','UP','208001');
  if (select count(*) from public.care_my_addresses())<>1 then raise exception 'Saved address unavailable';end if;
  perform set_config('test.address_id',aid::text,true);
- insert into public.care_requests(family_id,service_id,postal_code,shift,guardian_consent,non_emergency,idempotency_key,address_id)
- values(auth.uid(),'elder-care','208001','day',false,true,'74000000-0000-4000-8000-000000000001',aid);
+ insert into public.care_requests(family_id,service_id,postal_code,shift,guardian_consent,non_emergency,idempotency_key,address_id,requested_start,requested_end,care_need)
+ values(auth.uid(),'elder-care','208001','day',false,true,'74000000-0000-4000-8000-000000000001',aid,((now() at time zone 'Asia/Kolkata')::date+1+time '09:00') at time zone 'Asia/Kolkata',((now() at time zone 'Asia/Kolkata')::date+1+time '11:00') at time zone 'Asia/Kolkata','daily-living');
  perform set_config('test.request_id',(select id::text from public.care_requests where idempotency_key='74000000-0000-4000-8000-000000000001'),true);
- insert into public.care_plan_requests(family_id,plan_id,postal_code,guardian_consent,non_emergency,address_id) values(auth.uid(),'elder-month','208001',false,true,aid);
+ insert into public.care_plan_requests(family_id,plan_id,postal_code,guardian_consent,non_emergency,address_id,requested_month,requested_hour,requested_minutes,requested_days,care_need) values(auth.uid(),'elder-month','208001',false,true,aid,(date_trunc('month',now() at time zone 'Asia/Kolkata')+interval '1 month')::date,9,240,24,'daily-living');
  perform set_config('test.plan_id',(select id::text from public.care_plan_requests where plan_id='elder-month'),true);
  if (select phone from public.care_visit_address(current_setting('test.request_id')::uuid))<>'9876543210' then raise exception 'Owner address unavailable';end if;
  begin insert into public.care_requests(family_id,service_id,postal_code,shift,guardian_consent,non_emergency,idempotency_key,address_id) values(auth.uid(),'elder-care','208002','day',false,true,gen_random_uuid(),aid);raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
