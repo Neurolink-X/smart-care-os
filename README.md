@@ -62,3 +62,6 @@ Shift extension: two-party attendance confirmation, staff lifecycle checks, pre-
 
 ## Care experience redesign
 Shared responsive public navigation, service-first discovery, service-specific previews, care plan comparisons, FAQ, accessible auth and workspace styles. All source and original SVG illustrations remain in GitHub. See docs/design-references.md. No change to safety rules, real booking activation, or payment authorization.
+
+## Responsive care photos and dashboard overview
+CareArt uses two local WebP variants per service and hero when both are present under public/images/care; original SVG files remain a safe fallback. All 12 photo files must be committed together. Hero images are prioritized, secondary images are lazy-loaded; intrinsic dimensions and responsive sizes minimize layout shifts and transfer. The generated WebP binary files have not yet been committed: the current connector cannot transfer the local binary files. Do not describe photo rollout as live until the assets are in Git and verified on production. The new test checks complete pairs, format signature and size budget. Role-specific account overview now links to grouped modules and displays staff queue counts only when operations are enabled, distinguishing errors from zero workload. No authentication or operational gates changed. Authenticated validation remains required.
