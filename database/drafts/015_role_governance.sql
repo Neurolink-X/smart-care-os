@@ -106,7 +106,7 @@ grant execute on function public.care_account_directory(text,text,integer),publi
 -- A reviewed incident may close the care assignment only after safe handover.
 -- Closing is NOT a normal completion, settlement, refund or automatic replacement.
 create function care_private.close_incident(p_request uuid,p_handover boolean,p_reviewed boolean) returns void
-language plpgsql security definer set search_path='' as $
+language plpgsql security definer set search_path='' as $$
 declare actor uuid; r public.care_requests%rowtype; a public.care_assignments%rowtype; o public.care_booking_offers%rowtype;
 begin
  actor:=care_private.require_staff(array['super_admin']);perform care_private.governance_gate();
@@ -122,10 +122,10 @@ begin
  update public.care_assignments set status='cancelled' where id=a.id;
  update public.care_requests set status='cancelled' where id=r.id;
  insert into public.care_audit_events(actor_id,request_id,event_type,offer_id,decision) values(actor,r.id,'incident_resolved',o.id,'reviewed_safe_handover');
-end$;
+end$$;
 revoke all on function care_private.close_incident(uuid,boolean,boolean) from public,anon,authenticated;
 grant execute on function care_private.close_incident(uuid,boolean,boolean) to authenticated;
-create function public.care_close_incident(p_request uuid,p_handover boolean,p_reviewed boolean) returns void language sql security invoker set search_path='' as $select care_private.close_incident(p_request,p_handover,p_reviewed)$;
+create function public.care_close_incident(p_request uuid,p_handover boolean,p_reviewed boolean) returns void language sql security invoker set search_path='' as $$select care_private.close_incident(p_request,p_handover,p_reviewed)$$;
 revoke all on function public.care_close_incident(uuid,boolean,boolean) from public,anon,authenticated;
 grant execute on function public.care_close_incident(uuid,boolean,boolean) to authenticated;
 
