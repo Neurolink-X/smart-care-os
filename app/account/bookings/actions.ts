@@ -1,0 +1,22 @@
+'use server';
+import {redirect} from 'next/navigation';
+import {currentAccount} from '../../../lib/auth/server';
+import {offerInput,responseInput} from '../../../lib/booking-input.mjs';
+export async function publishOffer(f:FormData){
+ const a=await currentAccount();if(!a||!['dispatcher','admin','super_admin'].includes(a.profile.role))redirect('/account');
+ if(process.env.CARE_BOOKING_OFFERS_ENABLED!=='true')redirect('/account/staff?status=disabled');
+ const {data:mfa,error:mfaError}=await a.client.auth.mfa.getAuthenticatorAssuranceLevel();
+ if(mfaError||mfa?.currentLevel!=='aal2')redirect('/account/staff?status=disabled');
+ const v=offerInput({request:f.get('request'),price:'0.01',pay:'0.01',name:f.get('name'),scope:f.get('scope'),reviewed:f.get('reviewed')==='on'});
+ if(!v)redirect('/account/staff?status=invalid');
+ const {error}=await a.client.rpc('care_publish_priced',{p_request:v.request,p_name:v.name,p_scope:v.scope});
+ redirect('/account/staff?status='+(error?'failed':'saved'));
+}
+export async function respondOffer(f:FormData){
+ const a=await currentAccount();if(!a||!['family','caregiver'].includes(a.profile.role))redirect('/account');
+ if(process.env.CARE_BOOKING_OFFERS_ENABLED!=='true')redirect('/account/bookings?status=disabled');
+ const v=responseInput({offer:f.get('offer'),decision:f.get('decision')});
+ if(!v)redirect('/account/bookings?status=invalid');
+ const {data,error}=await a.client.rpc('care_respond_offer',{p_offer:v.offer,p_decision:v.decision});
+ redirect('/account/bookings?status='+(error?'failed':data==='expired'?'expired':data==='released'?'released':'accepted'));
+}

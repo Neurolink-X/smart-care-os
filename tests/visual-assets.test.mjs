@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readdirSync,readFileSync} from 'node:fs';
+test('care images contain no embedded text or external references',()=>{const root=new URL('../public/images/care/',import.meta.url);const images=readdirSync(root).filter(f=>f.endsWith('.svg'));assert.equal(images.length,6);for(const name of images){const svg=readFileSync(new URL(name,root),'utf8');assert.doesNotMatch(svg,/<\s*(text|tspan|foreignObject)\b/i);assert.doesNotMatch(svg,/(?:href|src)\s*=\s*["'](?:https?:|\/\/)/i);}});

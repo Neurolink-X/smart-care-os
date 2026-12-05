@@ -19,3 +19,24 @@ Next phases: verified authentication and role-based access, private caregiver ve
 
 ## Security
 Use a private secrets manager, separate production/staging databases, row-level security, least-privilege access, redacted logs, explicit guardian consent, encrypted document storage, retention limits and audit trails. No secrets or personal data in Git. Public repo contains code only. Demo requests are not bookings.
+
+## Phase 2 extension
+- Gated Supabase authentication, role-aware account views, five service detail pages, family request intake, caregiver applications and internal shortlist logic.
+- SQL drafts 001 and 002 require isolated staging validation. Both account access and intake are disabled by default; database intake is independently disabled. No live bookings or automatic approvals.
+- Pending: dedicated database, verified account provisioning, secure document upload, review and dispatch transactions, rate limits, full audit events, dependency lockfile and integration testing.
+
+## Care operations extension
+Six daily/monthly plan options, quote request intake, caregiver availability slots, feedback and complaint intake, PWA manifest and icon. SQL draft 003 is not deployed. Subscription activation, payments, earnings, review operations, notification delivery and automatic allocation remain gated and incomplete. No fake payments or live care confirmations.
+
+Staff extension: MFA-gated read-only verification, request and support queues; advisory shift ranking and review checklist. See docs/remaining-gates.md for open production requirements. No staff mutations or real assignment enabled.
+
+Registration extension: adult-only email signup and confirmation callback, gated by CARE_REGISTRATION_ENABLED, CARE_APP_URL and account access configuration. Trusted account activation is still manual and not implemented in UI. Finance and notifications are read-only views with draft 005, not payment processing, payout or notification delivery. All five database drafts are unapplied.
+
+## Visual assets
+Six original local vector illustrations integrated into home, service detail and care plan pages. See docs/image-assets.md. No external image requests.
+
+Staff transactions extension: draft 006, approval/rejection forms and guarded provisional shift reservation. Both feature switches remain off; SQL is unapplied. No actual caregiver verification, booking confirmation or payment is represented. See docs/staff-transaction-rollout.md.
+
+Booking offers extension: draft 007 provides role-specific quote views, independent acceptance, decline, pre-confirmation cancellation and replacement requeue. All booking controls remain off. Final confirmation, scheduled expiry, secure evidence review and actual payment are pending. See docs/booking-offers.md.
+
+Pricing/lifecycle extension: versioned local rate cards and automatic price calculation, private cost structure, staff confirmation, check-in, completion, pre-start cancellation and incident review. Draft 008 is unapplied; no rates seeded or payments enabled. See docs/pricing-lifecycle.md.

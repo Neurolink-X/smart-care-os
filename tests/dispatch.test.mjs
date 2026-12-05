@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {rankForShift,reviewChecklist} from '../lib/dispatch.mjs';
+const now=Date.parse('2026-12-05T00:00:00Z');
+const startsAt='2026-12-06T00:00:00Z',endsAt='2026-12-06T08:00:00Z';
+const request={serviceId:'elder-care',postalCode:'208001',startsAt,endsAt};
+const c={id:'a',active:true,identityVerified:true,backgroundVerified:true,safeguardingApproved:true,available:true,credentials:['eldercare'],verificationExpiresAt:'2027-01-01',slots:[{postalCode:'208001',startsAt,endsAt}],reservations:[],assignedMinutes:0};
+test('ranking excludes overlapping shifts and prioritizes lower assigned workload',()=>assert.deepEqual(rankForShift(request,[{...c,id:'b',assignedMinutes:100},c,{...c,id:'x',reservations:[{startsAt,endsAt}]}],now),['a','b']));
+test('ranking fails closed on missing reservation information or expired credentials',()=>assert.deepEqual(rankForShift(request,[{...c,reservations:undefined},{...c,id:'b',verificationExpiresAt:'2026-12-06T01:00:00Z'}],now),[]));
+test('checklist requires every human reviewed evidence category and clinical license',()=>{const v={identity:true,background:true,references:true,safeguarding:true,qualification:true,documentReview:true,expiresAt:'2027-01-01'};assert.equal(reviewChecklist(v,false,now),true);assert.equal(reviewChecklist(v,true,now),false);assert.equal(reviewChecklist({...v,references:false},false,now),false);});
