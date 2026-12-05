@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validateRequest,caregiverEligibility,canTransition} from '../lib/care.mjs';
+const now=Date.parse('2026-12-05T00:00:00Z');
+const caregiver={active:true,identityVerified:true,backgroundVerified:true,available:true,safeguardingApproved:true,childSafeguardingVerified:true,credentials:['childcare','eldercare','nursing'],verificationExpiresAt:'2027-01-01T00:00:00Z',licenseVerified:true,licenseExpiresAt:'2027-01-01T00:00:00Z'};
+const base={serviceId:'baby-care',postalCode:'208001',shift:'day',emergency:false,guardianConsent:true};
+test('valid minimal request',()=>assert.equal(validateRequest(base).ok,true));
+test('guardian approval required',()=>assert.equal(validateRequest({...base,guardianConsent:false}).ok,false));
+test('reject emergency or missing confirmation',()=>{assert.equal(validateRequest({...base,emergency:true}).ok,false);assert.equal(validateRequest({...base,emergency:undefined}).ok,false)});
+test('reject malformed PIN and service',()=>{assert.equal(validateRequest({...base,postalCode:'000000'}).ok,false);assert.equal(validateRequest({...base,serviceId:'unknown'}).ok,false)});
+test('unverified or expired caregiver rejected',()=>{assert.equal(caregiverEligibility('baby-care',caregiver,now),true);assert.equal(caregiverEligibility('baby-care',{...caregiver,backgroundVerified:false},now),false);assert.equal(caregiverEligibility('baby-care',{...caregiver,verificationExpiresAt:'invalid'},now),false)});
+test('clinical and child checks independent',()=>{assert.equal(caregiverEligibility('home-nursing',{...caregiver,licenseVerified:false},now),false);assert.equal(caregiverEligibility('baby-care',{...caregiver,childSafeguardingVerified:false},now),false)});
+test('confirmation requires all gates',()=>{assert.equal(canTransition('requested','confirmed'),false);assert.equal(canTransition('awaiting_confirmation','confirmed'),false);assert.equal(canTransition('awaiting_confirmation','confirmed',{eligibilityVerified:true,customerAccepted:true,slotReserved:true}),true)});
+test('incident cannot close without resolution and approval',()=>{assert.equal(canTransition('incident_review','completed'),false);assert.equal(canTransition('incident_review','completed',{incidentResolved:true,supervisorApproved:true}),true)});
