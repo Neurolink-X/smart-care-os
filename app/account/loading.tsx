@@ -1,1 +1,2 @@
-export default function Loading(){return <main className="unified-dashboard" aria-busy="true"><section className="dashboard-hero"><p role="status">Loading your workspace…</p><div className="recovery-skeleton" aria-hidden="true"/></section><div className="unified-metrics" aria-hidden="true">{[0,1,2,3].map(i=><div key={i} className="unified-metric"><div className="recovery-skeleton"/><div className="recovery-skeleton"/></div>)}</div></main>}
+import {LoadingSkeleton} from '../components/loading-skeleton';
+export default function Loading(){return <LoadingSkeleton mode="workspace"/>}
