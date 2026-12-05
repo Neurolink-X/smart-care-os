@@ -89,3 +89,22 @@ test('invalid public selection safely defaults to general care preview',async({p
  await expect(page.getByLabel('Care service')).toHaveValue('elder-care');
  await expect(page.getByLabel('Preferred shift')).toHaveValue('day');
 });
+
+test('integrated Daykin wordmark and bright palette stay visible across public pages',async({page,request})=>{
+ for(const path of ['/','/services','/plans/monthly','/find-care','/login']){
+  await page.goto(path);
+  const logo=page.getByRole('link',{name:'Daykin home'}).first().locator('.daykin-logo-light');
+  await expect(logo).toBeVisible();
+  await expect.poll(()=>logo.evaluate((img:HTMLImageElement)=>img.complete&&img.naturalWidth>0)).toBe(true);
+  expect(await logo.evaluate(el=>el.getBoundingClientRect().width)).toBeGreaterThan(100);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
+ }
+ await page.goto('/');
+ await expect(page.locator('.care-header')).toHaveCSS('background-color','rgb(255, 255, 255)');
+ await expect(page.locator('.care-header .primary')).toHaveCSS('background-color','rgb(21, 87, 214)');
+ await page.getByLabel('Appearance').selectOption('dark');
+ await expect(page.locator('.care-header .daykin-logo-dark')).toBeVisible();
+ await expect(page.locator('.care-header .daykin-logo-light')).toBeHidden();
+ const manifest=await (await request.get('/manifest.webmanifest')).json();
+ expect(manifest.theme_color).toBe('#1557D6');expect(manifest.name).toBe('Daykin');
+});
