@@ -43,6 +43,16 @@ export async function loadWorkspaceDashboard(a:Account){
   add('Support queue','/account/staff?section=support','Submitted or reviewing',staff,()=>client.from('care_feedback').select('id',{count:'exact',head:true}).in('status',['submitted','reviewing']));
  }
  if(canCommerce)add('Monthly quote requests','/account/subscriptions','Requested or quoted monthly plans',on('CARE_SUBSCRIPTIONS_ENABLED')&&staff,()=>client.from('care_plan_requests').select('id',{count:'exact',head:true}).in('plan_id',['baby-month','elder-month']).in('status',['requested','quoted']));
+ if(role==='super_admin'){
+  const summary=staff&&on('CARE_GOVERNANCE_ENABLED')?client.rpc('care_command_counts'):null;
+  const shared=summary?Promise.resolve(summary).catch(()=>null):Promise.resolve(null);
+  const total=async(kind:string,category?:string)=>{const r=await shared;if(!r||r.error||!Array.isArray(r.data))return {count:null,error:r?.error??'Unavailable'};const rows=r.data as {kind:string;category:string;total:number|string}[];return {count:rows.filter(x=>x.kind===kind&&(!category||x.category===category)).reduce((n,x)=>n+Number(x.total),0),error:null};};
+  const ready=staff&&on('CARE_GOVERNANCE_ENABLED');
+  add('All users','/account/governance','Every registered platform account',ready,()=>total('role'));
+  add('All care orders','/account/booking-board','All services and lifecycle stages',ready,()=>total('service'));
+  for(const [id,label] of [['baby-care','Baby care'],['elder-care','Elder care'],['home-nursing','Home nursing'],['recovery-care','Recovery care'],['physiotherapy','Physiotherapy']])add(label+' orders','/account/booking-board?service='+id,'All order stages',ready,()=>total('service',id));
+  for(const [id,label] of [['family','Customers'],['caregiver','Care professionals']])add(label,'/account/governance?role='+id,'All access statuses',ready,()=>total('role',id));
+ }
  if(role==='super_admin')add('Pending access approvals','/account/access-review','Up to 100 pending accounts returned by existing RPC',staff,async()=>{const r=await client.rpc('care_pending_accounts');return {count:r.error||!Array.isArray(r.data)?null:r.data.length,error:r.error}});
  add('Unread notifications','/account/notifications','Account updates',true,ownNotice);
  let recent:Recent[]=[];let recentError=false;
