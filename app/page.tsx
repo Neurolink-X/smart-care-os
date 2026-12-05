@@ -7,7 +7,7 @@ import CareArt from './components/care-art';
 import {PublicHeader,PublicFooter,CareStandards} from './components/public-shell';
 import MonthlyCards from './components/monthly-cards';
 import RequestForm from './request-form';
-const title='Baby Care, Elderly Care & Home Healthcare | Nesvo';
+const title='Baby Care, Elderly Care & Home Healthcare | Snehva';
 const description='Explore nanny support, elderly assistance, home nursing, recovery care and physiotherapy. Discover care options for your family.';
 export const metadata:Metadata=pageSeo('/',title,description);
 export default function Home(){return <>
