@@ -23,6 +23,7 @@ export default function RequestForm(p:Props){
  function changeFrequency(value:boolean){if(value===monthly)return;setMonthly(value);setHours(value?'4':'2');if(value){setShift('day');setHour('9');if(!monthlyServices.includes(service)){setService('elder-care');setNeed('general');}}}
  function changeService(value:string){setService(value);setNeed('general');if(monthly&&!monthlyServices.includes(value))changeFrequency(false);}
  function changeShift(value:'day'|'night'){setShift(value);setHour(value==='night'?'20':'9');}
+ if(!available)return <div className="care-wizard"><h2>{p.nonCustomer?'Customer account required':'Care requests temporarily unavailable'}</h2><p role="status">{p.nonCustomer?'Sign in with a customer account to request care.':'Online care requests are currently closed. You cannot submit a booking yet.'}</p><Link className="primary" href="/help">Contact care support →</Link></div>;
  return <div className="care-wizard">
  <ol className="care-stepper" aria-label="Care request progress">{['Care','Schedule',available?'Review & continue':'Review'].map((label,i)=><li key={label} aria-current={step===i+1?'step':undefined} data-complete={step>i+1}><span>{step>i+1?'✓':i+1}</span><strong>{label}</strong></li>)}</ol>
  {!available&&<p className="care-preview-status" role="status">{p.nonCustomer?'Your current workspace is for professionals or staff. Customer requests require a customer account.':'Bookings are not open yet. You can preview your care preferences; no request or payment will be sent.'}</p>}
