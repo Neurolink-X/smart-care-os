@@ -15,7 +15,7 @@ export async function loadWorkspaceDashboard(a:Account){
  const add=(label:string,href:string,detail:string,enabled:boolean,read:()=>PromiseLike<Result>)=>{
   jobs.push((async()=>{let result:Result|null=null;if(enabled){try{result=await read()}catch{result=null}}return {label,href,detail,...metricState(enabled,result)}})());
  };
- const ownNotice=()=>client.from('care_notifications').select('id',{count:'exact',head:true}).eq('owner_id',user.id).is('read_at',null);
+ const ownNotice=()=>client.from('care_notifications').select('id',{count:'exact',head:true}).is('read_at',null);
  const staff=on('CARE_STAFF_OPERATIONS_ENABLED');
  const booking=on('CARE_BOOKING_OFFERS_ENABLED');
  const canDispatch=['dispatcher','admin','super_admin'].includes(role);
