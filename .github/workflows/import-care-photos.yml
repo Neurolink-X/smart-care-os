@@ -1,0 +1,35 @@
+name: Import verified care photo package
+on:
+  push:
+    branches: [feat/care-photo-assets]
+    paths: [assets/smart-care-optimized-images.zip]
+permissions:
+  contents: read
+concurrency:
+  group: care-photo-import
+  cancel-in-progress: false
+jobs:
+  import:
+    if: github.ref == 'refs/heads/feat/care-photo-assets' && github.event.deleted == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+      - name: Verify original package and import local assets
+        run: |
+          set -euo pipefail
+          python3 scripts/import-care-photos.py assets/smart-care-optimized-images.zip
+          CARE_PHOTOS_REQUIRED=true node --test tests/care-assets.test.mjs
+          git add -- public/images/care/*.webp
+          git rm -- assets/smart-care-optimized-images.zip
+      - name: Commit only validated assets to photo branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Import twelve verified optimized care photos"
+          git push origin HEAD:refs/heads/feat/care-photo-assets

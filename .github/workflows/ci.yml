@@ -15,6 +15,8 @@ jobs:
           node-version: '22'
       - run: npm install --no-audit --no-fund
       - run: npm test
+        env:
+          CARE_PHOTOS_REQUIRED: 'true'
       - run: npm run build
       - run: npm run typecheck
       - run: npx playwright install --with-deps chromium

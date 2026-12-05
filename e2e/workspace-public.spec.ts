@@ -7,4 +7,57 @@ test('installed standalone display hides app install prompt',async({page})=>{awa
 test('service preview preselects correct care and guardian requirement',async({page})=>{await page.goto('/services/baby-care');await expect(page.getByLabel('Care service')).toHaveValue('baby-care');await expect(page.getByLabel('I am the parent/legal guardian or have their approval.')).toBeVisible();await page.getByLabel('Care service').selectOption('elder-care');await expect(page.getByLabel('I am the parent/legal guardian or have their approval.')).toHaveCount(0);});
 test('care discovery has five service cards and FAQ opens',async({page})=>{await page.goto('/');await expect(page.locator('.care-service-grid .care-service-card')).toHaveCount(5);await page.getByText('How much does care cost?',{exact:true}).click();await expect(page.getByText('A quote depends on the service, location, hours and care requirements.',{exact:false})).toBeVisible();await page.locator('.care-service-card').filter({hasText:'Home nursing'}).click();await expect(page).toHaveURL(/services\/home-nursing/);await expect(page.getByLabel('Care service')).toHaveValue('home-nursing');});
 
-test('mobile menu closes on selection and Escape',async({page,isMobile})=>{test.skip(!isMobile,'Mobile disclosure test');await page.goto('/');await page.getByRole('button',{name:'Open menu'}).click();await expect(page.getByRole('navigation',{name:'Mobile menu'})).toBeVisible();await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'Open menu'})).toHaveAttribute('aria-expanded','false');await page.getByRole('button',{name:'Open menu'}).click();await page.getByRole('navigation',{name:'Mobile menu'}).getByRole('link',{name:'Explore services'}).click();await expect(page.getByRole('navigation',{name:'Mobile menu'})).toBeHidden();await expect(page).toHaveURL(/#services$/);});
+test('mobile menu closes on selection and Escape',async({page,isMobile})=>{test.skip(!isMobile,'Mobile disclosure test');await page.goto('/');await page.getByRole('button',{name:'Open menu'}).click();await expect(page.getByRole('navigation',{name:'Mobile menu'})).toBeVisible();await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'Open menu'})).toHaveAttribute('aria-expanded','false');await page.getByRole('button',{name:'Open menu'}).click();await page.getByRole('navigation',{name:'Mobile menu'}).getByRole('link',{name:'Explore services'}).click();await expect(page.getByRole('navigation',{name:'Mobile menu'})).toBeHidden();await expect(page).toHaveURL(/\/services$/);});
+
+test('dedicated public pages render',async({page})=>{for(const path of ['/services','/find-care','/how-it-works','/caregivers','/safety','/about','/help']){await page.goto(path);await expect(page.getByRole('heading',{level:1})).toBeVisible();await expect(page.getByRole('link',{name:'Snehva home'}).first()).toBeVisible();}});
+test('daily plans grouped by care type',async({page})=>{await page.goto('/plans');await expect(page.locator('.care-plan-category')).toHaveCount(2);await expect(page.locator('.care-plan-option')).toHaveCount(4);});
+
+test('fresh visitor defaults to light even on a dark system',async({page})=>{
+ await page.emulateMedia({colorScheme:'dark'});
+ await page.goto('/');
+ await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+ await expect(page.getByLabel('Appearance')).toHaveValue('light');
+});
+test('find care opens its own functional route',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('link',{name:'Find the right care'}).click();
+ await expect(page).toHaveURL(/\/find-care$/);
+ await expect(page.getByLabel('Care service')).toBeVisible();
+ await expect(page.getByLabel('PIN code')).toBeVisible();
+});
+test('public brand and install identity agree',async({page,request})=>{
+ await page.goto('/');
+ await expect(page.getByRole('link',{name:'Snehva home'}).first()).toBeVisible();
+ const res=await request.get('/manifest.webmanifest');
+ expect(res.ok()).toBeTruthy();
+ const manifest=await res.json();
+ expect(manifest.name).toBe('Snehva');
+ expect(manifest.short_name).toBe('Snehva');
+ expect(manifest.id).toBe('/');
+});
+
+test('homepage follows the approved reference section order without inline booking form',async({page})=>{await page.goto('/');await expect(page.getByRole('heading',{level:1})).toHaveText(/Trusted Home Care.*for Every Stage of Life/);await expect(page.getByLabel('PIN code')).toHaveCount(0);const order=await page.locator('main section[id]').evaluateAll(nodes=>nodes.map(n=>n.id));expect(order).toEqual(['services','how-care-works','monthly-care','request']);});
+
+test('local photographic hero and every service image load instead of illustration fallback',async({page})=>{
+ await page.goto('/');
+ const hero=page.locator('.care-hero img.care-art');
+ await expect(hero).toHaveAttribute('src',/\/images\/care\/family-1200\.webp$/);
+ await expect(hero).toHaveAttribute('fetchpriority','high');
+ await expect.poll(()=>hero.evaluate((img:HTMLImageElement)=>img.complete&&img.naturalWidth>0)).toBe(true);
+ const photos=page.locator('.care-service-grid img.care-art');
+ await expect(photos).toHaveCount(5);
+ for(const img of await photos.all()){
+  await img.scrollIntoViewIfNeeded();
+  await expect(img).toHaveAttribute('src',/\/images\/care\/[a-z-]+-480\.webp$/);
+  await expect(img).toHaveAttribute('loading','lazy');
+  await expect.poll(()=>img.evaluate((el:HTMLImageElement)=>el.complete&&el.naturalWidth>0)).toBe(true);
+ }
+ await page.goto('/plans');
+ await expect(page.locator('.care-plan-category img.care-art')).toHaveCount(2);
+ await expect(page.locator('.monthly-card img.care-art')).toHaveCount(2);
+ for(const img of await page.locator('.care-plan-category img.care-art,.monthly-card img.care-art').all()){
+  await img.scrollIntoViewIfNeeded();
+  await expect(img).toHaveAttribute('src',/\/images\/care\/(baby-care|elder-care)-960\.webp$/);
+  await expect.poll(()=>img.evaluate((el:HTMLImageElement)=>el.complete&&el.naturalWidth>0)).toBe(true);
+ }
+});
