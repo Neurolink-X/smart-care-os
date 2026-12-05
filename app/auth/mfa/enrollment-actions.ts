@@ -16,7 +16,7 @@ export async function beginEnrollment(_prev:State,f:FormData):Promise<State>{
  const {data,error}=await a.client.auth.mfa.listFactors();if(error||!enrollmentAllowed(data?.all))return {error:'An authenticator already exists or setup is incomplete. Contact your administrator.'};
  const reauth=await a.client.auth.signInWithPassword({email:a.user.email,password});if(reauth.error||reauth.data.user?.id!==a.user.id)return {error:'Unable to verify your password.'};
  const factors=await a.client.auth.mfa.listFactors();if(factors.error||!enrollmentAllowed(factors.data?.all))return {error:'Authenticator setup unavailable.'};
- const r=await a.client.auth.mfa.enroll({factorType:'totp',friendlyName:'Smart Care staff'});
+ const r=await a.client.auth.mfa.enroll({factorType:'totp',friendlyName:'Nesvo staff'});
  if(r.error||!r.data?.totp?.secret)return {error:'Unable to start authenticator setup.'};
  return {factorId:r.data.id,secret:r.data.totp.secret};
 }
