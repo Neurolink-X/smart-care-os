@@ -113,4 +113,20 @@ test('integrated Daykin wordmark and bright palette stay visible across public p
 test('public navigation stays in the same document and worker photos resolve',async({page})=>{await page.goto('/');await page.evaluate(()=>{document.documentElement.dataset.navigationProbe='same-document'});await page.locator('footer').getByRole('link',{name:'Caregiver opportunities'}).click();await expect(page).toHaveURL(/\/caregivers$/);await expect(page.locator('html')).toHaveAttribute('data-navigation-probe','same-document');const images=page.locator('main img.care-photo');await expect(images).toHaveCount(6);for(const img of await images.all()){await img.scrollIntoViewIfNeeded();await expect.poll(()=>img.evaluate((x:HTMLImageElement)=>x.complete&&x.naturalWidth>0)).toBeTruthy();}});
 
 test('affordable monthly budgets and care continuation remain consistent',async({page})=>{await page.goto('/plans/monthly');await expect(page.getByRole('heading',{level:1})).toHaveText('Monthly care plans');await expect(page.getByText('₹5,999',{exact:true})).toBeVisible();await expect(page.getByText('₹6,999',{exact:true})).toBeVisible();await expect(page.getByText('2 hours/day · 24 visits')).toHaveCount(2);await expect(page.getByText('Indicative daytime budget',{exact:false})).toBeVisible();await page.getByRole('link',{name:'View monthly plan'}).first().click();await expect(page).toHaveURL(/plan=baby-month/);await expect(page.getByText('₹6,999',{exact:true})).toBeVisible();});
-test('icon-only menu and branded manifest keep accessible identity',async({page,request,isMobile})=>{await page.goto('/');if(isMobile){const button=page.getByRole('button',{name:'Open menu'});await expect(button).toBeVisible();await expect(button).toHaveText('');await expect(button.locator('svg')).toBeVisible();}const manifest=await (await request.get('/manifest.webmanifest')).json();expect(manifest.icons.every((x:{src:string})=>x.src==='/daykin-app-icon-v2.svg')).toBe(true);const icon=await request.get('/daykin-app-icon-v2.svg');expect(icon.ok()).toBe(true);expect(await icon.text()).toContain('<title>Daykin</title>');await expect(page.locator('.care-hero-integrated .care-hero-middle img')).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();});
+test('icon-only menu and branded manifest keep accessible identity',async({page,request,isMobile})=>{await page.goto('/');if(isMobile){const button=page.getByRole('button',{name:'Open menu'});await expect(button).toBeVisible();await expect(button).toHaveText('');await expect(button.locator('svg')).toBeVisible();}const manifest=await (await request.get('/manifest.webmanifest')).json();expect(manifest.icons.every((x:{src:string})=>x.src==='/daykin-app-icon-v2.svg')).toBe(true);const icon=await request.get('/daykin-app-icon-v2.svg');expect(icon.ok()).toBe(true);expect(await icon.text()).toContain('<title>Daykin</title>');await expect(page.locator('.care-hero-integrated .care-hero-art img')).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();});
+
+// The mobile hero should preserve the entire photo, not crop people to a narrow column.
+test('homepage hero keeps full photograph below content on narrow screens',async({page})=>{
+ for(const width of [320,393,760,1024,1440]){
+  await page.setViewportSize({width,height:850});await page.goto('/');
+  const hero=page.locator('.care-hero-integrated'),photo=hero.locator('img.care-photo');
+  await expect.poll(()=>photo.evaluate((img:HTMLImageElement)=>img.complete&&img.naturalWidth>0)).toBeTruthy();
+  await expect(photo).toHaveCSS('object-fit','contain');
+  const rect=await hero.boundingBox(),picture=await photo.boundingBox(),note=await hero.locator('.care-launch-note').boundingBox();
+  expect(rect&&picture&&note).toBeTruthy();if(!rect||!picture||!note)throw Error('Missing hero geometry');
+  const ratio=await photo.evaluate((img:HTMLImageElement)=>img.naturalWidth/img.naturalHeight);
+  expect(Math.abs(picture.width/picture.height-ratio)).toBeLessThan(0.08);
+  if(width<=760){expect(picture.width/rect.width).toBeGreaterThan(.97);expect(picture.y).toBeGreaterThanOrEqual(note.y+note.height-1);}
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
+ }
+});
