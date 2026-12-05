@@ -37,3 +37,27 @@ test('public brand and install identity agree',async({page,request})=>{
 });
 
 test('homepage follows the approved reference section order without inline booking form',async({page})=>{await page.goto('/');await expect(page.getByRole('heading',{level:1})).toHaveText(/Trusted Home Care.*for Every Stage of Life/);await expect(page.getByLabel('PIN code')).toHaveCount(0);const order=await page.locator('main section[id]').evaluateAll(nodes=>nodes.map(n=>n.id));expect(order).toEqual(['services','how-care-works','monthly-care','request']);});
+
+test('local photographic hero and every service image load instead of illustration fallback',async({page})=>{
+ await page.goto('/');
+ const hero=page.locator('.care-hero img.care-art');
+ await expect(hero).toHaveAttribute('src',/\/images\/care\/family-1200\.webp$/);
+ await expect(hero).toHaveAttribute('fetchpriority','high');
+ await expect.poll(()=>hero.evaluate((img:HTMLImageElement)=>img.complete&&img.naturalWidth>0)).toBe(true);
+ const photos=page.locator('.care-service-grid img.care-art');
+ await expect(photos).toHaveCount(5);
+ for(const img of await photos.all()){
+  await img.scrollIntoViewIfNeeded();
+  await expect(img).toHaveAttribute('src',/\/images\/care\/[a-z-]+-480\.webp$/);
+  await expect(img).toHaveAttribute('loading','lazy');
+  await expect.poll(()=>img.evaluate((el:HTMLImageElement)=>el.complete&&el.naturalWidth>0)).toBe(true);
+ }
+ await page.goto('/plans');
+ await expect(page.locator('.care-plan-category img.care-art')).toHaveCount(2);
+ await expect(page.locator('.monthly-card img.care-art')).toHaveCount(2);
+ for(const img of await page.locator('.care-plan-category img.care-art,.monthly-card img.care-art').all()){
+  await img.scrollIntoViewIfNeeded();
+  await expect(img).toHaveAttribute('src',/\/images\/care\/(baby-care|elder-care)-960\.webp$/);
+  await expect.poll(()=>img.evaluate((el:HTMLImageElement)=>el.complete&&el.naturalWidth>0)).toBe(true);
+ }
+});
