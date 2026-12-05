@@ -15,6 +15,7 @@ jobs:
     timeout-minutes: 3
     env:
       CARE_PROBE_URL: ${{ vars.CARE_PROBE_URL }}
+      CARE_READINESS_SECRET: ${{ secrets.CARE_READINESS_SECRET }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

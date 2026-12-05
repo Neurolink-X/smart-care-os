@@ -47,3 +47,5 @@ See docs/recovery-runbook.md for bounded preview recovery, auth dependency handl
 Monitoring extension: local circuit breaker, independent monitoring schema, MFA-restricted incident console and scheduled application liveness probe. Configuration and staging validation pending. See recovery runbook.
 
 Auth upgrade: branded email templates, verification and resend codes, password recovery, public account access requests, super-admin approval and staff TOTP challenge. SQL draft 009 is unapplied; SMTP, dedicated database, initial staff MFA enrollment and authenticated tests remain required. See docs/auth-release.md.
+
+SEO and monthly care extension: canonical metadata, public sitemap, private route noindex, static service navigation, monthly quote/renewal workflow and monitoring readiness. See docs/seo-subscriptions.md. Draft 010 and monitoring schema are unapplied; feature gates default off.

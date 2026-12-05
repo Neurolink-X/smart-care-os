@@ -7,7 +7,7 @@ const monitorBreaker=createBreaker();
 function client(){
  const url=process.env.CARE_MONITOR_URL,key=process.env.CARE_MONITOR_SECRET;
  if(!url||!key)return null;
- try{if(new URL(url).protocol!=='https:')return null;}catch{return null;}
+ try{if(new URL(url).protocol!=='https:'||new URL(url).origin===new URL(process.env.NEXT_PUBLIC_SUPABASE_URL||'https://unconfigured.invalid').origin)return null;}catch{return null;}
  // Only an isolated monitoring project, never the clinical/customer database.
  return createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},global:{fetch:(input,init)=>boundedFetch(input,init??{},2500)}});
 }
