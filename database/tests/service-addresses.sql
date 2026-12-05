@@ -47,8 +47,12 @@ insert into public.care_assignments(request_id,caregiver_id,service_id,period,st
 insert into care_private.rate_cards(id,postal_code,service_id,shift,effective_from,hourly_pay_paise,minimum_pay_paise,overhead_bps,margin_bps,tax_bps,approved_by) values('75000000-0000-4000-8000-000000000001','208001','elder-care','day',now()-interval '1 day',10000,10000,0,0,0,'71000000-0000-4000-8000-000000000004');
 insert into public.care_booking_offers(id,assignment_id,request_id,family_id,caregiver_id,service_id,starts_at,ends_at,expires_at,family_price_paise,caregiver_pay_paise,provider_display_name,scope_summary)
 select '76000000-0000-4000-8000-000000000001',a.id,a.request_id,'71000000-0000-4000-8000-000000000001',a.caregiver_id,a.service_id,lower(a.period),upper(a.period),now()+interval '12 hours',100,100,'Test professional','Synthetic non-clinical care scope' from public.care_assignments a where a.request_id=current_setting('test.request_id')::uuid;
+update public.care_requests set status='awaiting_confirmation' where id=current_setting('test.request_id')::uuid;
 set role authenticated;
 do $$begin
+ if has_function_privilege('anon','public.care_offer_contacts(uuid[])','EXECUTE') then raise exception 'Anonymous contact grant';end if;
+ if (select locality from public.care_offer_contacts(array['76000000-0000-4000-8000-000000000001'::uuid])) is distinct from 'Test locality' then raise exception 'Offer locality unavailable';end if;
+ if exists(select 1 from public.care_offer_contacts(array['76000000-0000-4000-8000-000000000001'::uuid]) where phone is not null or line1 is not null or contact_name is not null or landmark is not null) then raise exception 'Unconfirmed offer contact leak';end if;
  if (select postal_code from public.care_offer_areas() where offer_id='76000000-0000-4000-8000-000000000001') is distinct from '208001' then raise exception 'Worker PIN unavailable';end if;
  begin perform public.care_offer_address('76000000-0000-4000-8000-000000000001');raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
  begin perform public.care_visit_address(current_setting('test.request_id')::uuid);raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
@@ -61,6 +65,8 @@ set role authenticated;
 do $$begin
  if (select phone from public.care_visit_address(current_setting('test.request_id')::uuid)) is distinct from '9876543210' then raise exception 'Confirmed worker cannot see contact';end if;
  if (select phone from public.care_offer_address('76000000-0000-4000-8000-000000000001')) is distinct from '9876543210' then raise exception 'Confirmed offer address unavailable';end if;
+ if (select phone from public.care_offer_contacts(array['76000000-0000-4000-8000-000000000001'::uuid])) is distinct from '9876543210' then raise exception 'Confirmed card contact unavailable';end if;
+ if (select line1 from public.care_offer_contacts(array['76000000-0000-4000-8000-000000000001'::uuid])) is distinct from '12 Test Road' then raise exception 'Confirmed card street unavailable';end if;
 end$$;
 reset role;
 update public.care_booking_offers set status='cancelled',lifecycle_status='cancelled' where id='76000000-0000-4000-8000-000000000001';
@@ -69,6 +75,13 @@ update public.care_requests set status='cancelled' where id=current_setting('tes
 set role authenticated;
 do $$begin
  begin perform public.care_visit_address(current_setting('test.request_id')::uuid);raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
+end$$;
+do $$begin
+ if exists(select 1 from public.care_offer_contacts(array['76000000-0000-4000-8000-000000000001'::uuid]) where phone is not null or line1 is not null) then raise exception 'Cancelled worker contact leak';end if;
+end$$;
+select set_config('request.jwt.claims','{"sub":"71000000-0000-4000-8000-000000000002","session_id":"72000000-0000-4000-8000-000000000002","aal":"aal1"}',true);
+do $$begin
+ if exists(select 1 from public.care_offer_contacts(array['76000000-0000-4000-8000-000000000001'::uuid])) then raise exception 'Other family contact leak';end if;
 end$$;
 select set_config('request.jwt.claims','{"sub":"71000000-0000-4000-8000-000000000004","session_id":"72000000-0000-4000-8000-000000000004","aal":"aal1"}',true);
 do $$begin
