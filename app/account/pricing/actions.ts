@@ -17,5 +17,5 @@ export async function advanceBooking(f:FormData){
  const {data,error}=await a.client.auth.mfa.getAuthenticatorAssuranceLevel();if(error||data?.currentLevel!=='aal2')redirect('/account');
  const v=lifecycleInput({request:f.get('request'),action:f.get('action'),attested:f.get('attested')==='on'});if(!v)redirect('/account/staff?section=bookings&status=invalid');
  const result=await a.client.rpc('care_advance_booking',{p_request:v.request,p_action:v.action,p_attested:true});
- redirect('/account/staff?section=bookings&status='+(result.error?'failed':'saved'));
+ redirect('/account/staff?'+new URLSearchParams({section:'bookings',request:v.request,status:result.error?'failed':typeof result.data==='string'?result.data:'saved'}));
 }

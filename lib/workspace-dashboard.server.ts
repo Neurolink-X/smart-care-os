@@ -58,7 +58,7 @@ export async function loadWorkspaceDashboard(a:Account,category:string|null=null
   add('Incident review','/account/booking-board?state=incident_review','Requires responsible staff review',staff&&on('CARE_GOVERNANCE_ENABLED'),()=>client.from('care_requests').select('id',{count:'exact',head:true}).eq('status','incident_review'));
   add('Support queue','/account/staff?section=support','Submitted or reviewing',staff,()=>client.from('care_feedback').select('id',{count:'exact',head:true}).in('status',['submitted','reviewing']));
  }
- if(canCommerce)add('Monthly quote requests','/account/subscriptions','Requested or quoted monthly plans',on('CARE_SUBSCRIPTIONS_ENABLED')&&staff,()=>client.from('care_plan_requests').select('id',{count:'exact',head:true}).in('plan_id',['baby-month','elder-month']).in('status',['requested','quoted']));
+ if(canCommerce)add('Monthly quote requests','/account/subscriptions','Requested or quoted monthly plans',on('CARE_SUBSCRIPTIONS_ENABLED')&&staff,()=>client.from('care_plan_requests').select('id',{count:'exact',head:true}).in('plan_id',['baby-month','elder-month','recovery-month']).in('status',['requested','quoted']));
  if(role==='super_admin'){
   const summary=staff&&on('CARE_GOVERNANCE_ENABLED')?client.rpc('care_command_counts'):null;
   const shared=summary?Promise.resolve(summary).catch(()=>null):Promise.resolve(null);

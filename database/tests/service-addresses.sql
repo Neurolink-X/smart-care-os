@@ -131,4 +131,17 @@ values('71000000-0000-4000-8000-000000000001','elder-care','208001','day',false,
 do $$begin
  if (select address_id from public.care_requests where idempotency_key='74000000-0000-4000-8000-000000000002') is distinct from current_setting('test.address_id')::uuid then raise exception 'Recurring address inheritance failed';end if;
 end$$;
+-- Check notifications are transactional and scoped; repeated same-state writes must not resend confirmation.
+do $$begin
+ if (select count(*) from public.care_notifications where owner_id='71000000-0000-4000-8000-000000000001' and kind='booking_confirmed')<>1 then raise exception 'Customer confirmation notification missing or duplicate';end if;
+ if (select count(*) from public.care_notifications where owner_id='71000000-0000-4000-8000-000000000003' and kind='booking_confirmed')<>1 then raise exception 'Worker confirmation notification missing or duplicate';end if;
+ if (select count(*) from public.care_notifications where owner_id='71000000-0000-4000-8000-000000000004' and kind='staff_new_request')<>1 then raise exception 'Staff request alert missing or duplicate';end if;
+ if (select count(*) from public.care_notifications where owner_id='71000000-0000-4000-8000-000000000001' and kind='monthly_activated')<>1 then raise exception 'Monthly activation alert missing';end if;
+ if exists(select 1 from public.care_notifications where owner_id='71000000-0000-4000-8000-000000000002') then raise exception 'Unrelated account notification';end if;
+end$$;
+update public.care_requests set status=status where id=current_setting('test.request_id')::uuid;
+update public.care_booking_offers set lifecycle_status=lifecycle_status where id='76000000-0000-4000-8000-000000000001';
+do $$begin
+ if (select count(*) from public.care_notifications where kind='booking_confirmed' and owner_id in ('71000000-0000-4000-8000-000000000001','71000000-0000-4000-8000-000000000003'))<>2 then raise exception 'Duplicate confirmation on no-op';end if;
+end$$;
 rollback;
