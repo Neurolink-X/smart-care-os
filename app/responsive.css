@@ -1,0 +1,85 @@
+/* Shared responsive typography and layout safeguards. No external font requests. */
+:root {
+  --daykin-body-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --daykin-card-pad: clamp(16px, 3vw, 28px);
+}
+body { font-family: var(--daykin-body-font); line-height: 1.55; }
+:where(main, .workspace, .care-footer) :where(h1,h2,h3,h4,p,li,label,summary,a,button,strong,small) {
+  overflow-wrap: break-word;
+}
+:where(main, .workspace, .care-footer) :where(article,section,aside,fieldset,form,nav) { min-width: 0; max-width: 100%; }
+:where(main, .workspace) :where(input,select,textarea,button) { min-width: 0; max-width: 100%; }
+:where(main, .workspace) :where(.primary,.secondary-action,.nav-action) { white-space: normal; text-align: center; }
+:where(main, .workspace) :where(.form label,.form .check,.account-links) { min-width: 0; }
+:where(main, .workspace) :where(.form label > span,.form label > div,.account-links > a) { min-width: 0; overflow-wrap: anywhere; }
+.care-public :is(h1,h2,h3,h4), .auth-main :is(h1,h2,h3,h4), .workspace-content :is(h1,h2,h3,h4) { font-family: var(--daykin-body-font); }
+.care-public :is(.care-section-head h2,.care-section h2,.monthly-section h2,.care-careers h2,.care-service-next h2) {
+  font-size: clamp(22px, 2.65vw, 34px); line-height: 1.22; font-weight: 700; letter-spacing: -.025em;
+}
+.care-public .care-page-intro h1 { font-size: clamp(27px, 4vw, 46px); line-height: 1.16; letter-spacing: -.035em; }
+.care-public .care-page-intro > p:not(.eyebrow) { font-size: clamp(15px, 1.5vw, 18px); line-height: 1.55; }
+.care-public .eyebrow { letter-spacing: .10em; line-height: 1.45; overflow-wrap: anywhere; }
+.care-public :is(.care-detail-grid,.care-plan-groups,.care-service-grid,.care-related-grid,.care-standards,.monthly-grid) > * { min-width: 0; }
+.care-public :is(.care-service-copy,.monthly-copy,.care-plan-category-copy,.care-related-card > span,.care-process article,.care-careers > div,.care-service-next > div) { min-width: 0; overflow-wrap: break-word; }
+.care-public .care-section-head { align-items: start; }
+.care-public .care-section-head > a { white-space: normal; }
+.care-public .care-plan-option > div { min-width: 0; }
+.care-public .care-plan-option .secondary-action { flex-shrink: 1; }
+.care-public .care-plan-nav { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+.care-public .care-plan-nav > a { display: flex; min-width: 0; justify-content: center; text-align: center; line-height: 1.35; padding: 10px 8px; font-size: 14px; }
+.care-public .care-plan-nav > a[aria-current=page] { background: var(--brand-blue); color: #fff; }
+.care-public .monthly-overview-banner { padding: var(--daykin-card-pad); gap: clamp(14px, 2vw, 24px); grid-template-columns: minmax(0,1fr) minmax(0,.9fr); }
+.care-public .monthly-overview-copy { min-width: 0; }
+.care-public .monthly-overview-copy h2 { font-size: clamp(22px, 2.8vw, 34px); line-height: 1.22; margin: 8px 0 10px; }
+.care-public .monthly-overview-copy p:not(.eyebrow) { font-size: 15px; color: var(--muted); line-height: 1.55; margin-bottom: 14px; }
+.care-public .monthly-overview-banner .care-photo { height: auto; min-height: 0; max-height: none; aspect-ratio: 16/9; object-fit: contain; margin: 0; mask-image: linear-gradient(90deg,transparent,#000 4%,#000 97%,transparent); -webkit-mask-image: linear-gradient(90deg,transparent,#000 4%,#000 97%,transparent); }
+.care-public .monthly-clinical-note { padding: var(--daykin-card-pad); }
+.care-public .monthly-clinical-note h2 { margin: 0 0 10px; }
+.care-public .monthly-clinical-note > p { color: var(--muted); margin: 0 0 16px; }
+.monthly-clinical-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.monthly-clinical-links > a { display: inline-flex; align-items: center; min-height: 44px; min-width: 0; max-width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; font-weight: 650; line-height: 1.4; }
+.care-public .monthly-budget-note { font-size: 13px; line-height: 1.55; }
+.monthly-tier { grid-template-columns: minmax(0,1fr) minmax(0,auto); }
+.monthly-tier > div { min-width: 0; }
+.monthly-tier > div:last-child strong { font-variant-numeric: tabular-nums; }
+.care-footer .care-footer-grid { grid-template-columns: minmax(0,1.15fr) repeat(4,minmax(0,1fr)); gap: 20px; align-items: start; }
+.care-footer .care-footer-grid > div { min-width: 0; }
+.care-footer .care-footer-group h2 { font-family: var(--daykin-body-font); font-weight: 750; font-size: 15px; line-height: 1.3; color: #fff; padding-bottom: 8px; margin: 0 0 5px; border-bottom: 1px solid #ffffff26; letter-spacing: .005em; }
+.care-footer .care-footer-grid > .care-footer-group > a { color: #D4E0F1; font-weight: 400; font-size: 14px; line-height: 1.4; padding: 6px 0; margin: 0; min-height: 28px; }
+.care-footer .care-footer-grid > .care-footer-group > a:hover, .care-footer .care-footer-grid > .care-footer-group > a:focus-visible { color: #fff; }
+.care-footer .care-footer-brand p { color: #C7D8F0; line-height: 1.5; margin: 10px 0 4px; }
+.care-footer .care-footer-brand > a:not(.brand) { font-weight: 650; font-size: 14px; color: #fff; }
+.care-footer .care-footer-bottom { align-items: start; font-size: 12px; line-height: 1.5; }
+.care-footer .care-footer-bottom > * { min-width: 0; overflow-wrap: break-word; }
+.workspace-content .dashboard-section-heading, .workspace-content .ops-filters { flex-wrap: wrap; }
+.workspace-content .dashboard-section-heading > a { white-space: normal; max-width: 100%; }
+.workspace-content :is(.ops-record,.unified-metric,.dashboard-action,.dashboard-modules > a,.services article,.dashboard-card) { min-width: 0; overflow-wrap: break-word; }
+.workspace-content :is(.unified-metric strong,.dashboard-history .tag,.ops-reference) { overflow-wrap: anywhere; }
+@media (max-width: 1050px) {
+  .care-footer .care-footer-grid { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; }
+  .care-footer .care-footer-brand { grid-column: 1/-1; }
+}
+@media (max-width: 760px) {
+  .care-public { padding-inline: clamp(12px, 4vw, 18px); }
+  .care-public .care-page-intro { padding: var(--daykin-card-pad); }
+  .care-public .care-page-intro > p:not(.eyebrow) { margin-bottom: 0; }
+  .care-public .care-section-head h2 { max-width: 100%; }
+  .care-public .care-careers { padding: var(--daykin-card-pad); gap: 14px; }
+  .care-public .monthly-overview-banner { grid-template-columns: minmax(0,1fr); gap: 14px; }
+  .care-public .monthly-overview-banner .care-photo { width: 100%; }
+  .care-public .monthly-clinical-links > a { flex: 1 1 140px; justify-content: center; text-align: center; }
+  .care-footer .care-footer-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px 16px; }
+  .care-footer .care-footer-grid > .care-footer-group > a { font-size: 13px; padding: 5px 0; min-height: 28px; }
+  .care-footer .care-footer-group h2 { font-size: 14px; }
+  .care-footer .care-footer-bottom { gap: 8px; }
+  .care-footer .care-footer-bottom > span { flex-basis: 100%; }
+  .workspace-content .services { grid-template-columns: minmax(0,1fr); }
+  .workspace-header-actions { flex-wrap: wrap; justify-content: flex-end; }
+}
+@media (max-width: 360px) {
+  .care-public .care-plan-nav > a { font-size: 12px; padding: 8px 4px; }
+  .monthly-tier { grid-template-columns: minmax(0,1fr); }
+  .monthly-tier > div:last-child { text-align: left; }
+  .care-footer .care-footer-grid { gap: 16px 12px; }
+  .care-footer .care-footer-grid > .care-footer-group > a { overflow-wrap: anywhere; }
+}

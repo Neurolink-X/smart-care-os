@@ -1,0 +1,29 @@
+import {test,expect} from '@playwright/test';
+const routes=['/','/plans','/plans/daily','/plans/monthly','/services','/services/baby-care','/services/elder-care','/services/home-nursing','/services/recovery-care','/services/physiotherapy','/find-care','/how-it-works','/caregivers','/safety','/about','/help','/privacy','/login','/register','/forgot-password'];
+test('public pages fit mobile, tablet and desktop without horizontal scrolling',async({page,isMobile})=>{
+ test.setTimeout(120000);
+ const widths=isMobile?[320,393]:[768,1440];
+ for(const width of widths){
+  await page.setViewportSize({width,height:850});
+  for(const route of routes){
+   await page.goto(route);await expect(page.getByRole('heading',{level:1})).toBeVisible();
+   const fits=await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1);
+   expect(fits,route+' at '+width+'px').toBeTruthy();
+  }
+ }
+});
+test('monthly cards retain inner padding, visible navigation and readable text',async({page,isMobile})=>{
+ for(const width of (isMobile?[320,393]:[768,1440])){
+  await page.setViewportSize({width,height:850});await page.goto('/plans/monthly');
+  const tabs=page.getByRole('navigation',{name:'Plan categories'});
+  for(const name of ['All plans','Daily & night','Monthly'])await expect(tabs.getByRole('link',{name,exact:true})).toBeVisible();
+  await expect(tabs.getByRole('link',{name:'Monthly',exact:true})).toHaveAttribute('aria-current','page');
+  for(const selector of ['.monthly-overview-banner','.monthly-clinical-note']){
+   const card=page.locator(selector);await expect(card).toBeVisible();
+   const geometry=await card.evaluate(el=>{const style=getComputedStyle(el),r=el.getBoundingClientRect();const text=[...el.querySelectorAll('h2,p,a')].map(node=>node.getBoundingClientRect());return {padding:parseFloat(style.paddingLeft),right:parseFloat(style.paddingRight),contained:text.every(x=>x.left>=r.left+10&&x.right<=r.right-10),fits:el.scrollWidth<=el.clientWidth+1};});
+   expect(geometry.padding).toBeGreaterThanOrEqual(16);expect(geometry.right).toBeGreaterThanOrEqual(16);expect(geometry.contained).toBeTruthy();expect(geometry.fits).toBeTruthy();
+  }
+  const footer=page.locator('footer');for(const name of ['Care services','Explore Daykin','Help & safety','Account']){const group=footer.getByRole('group',{name,exact:true});await expect(group.getByRole('heading',{name,exact:true})).toBeVisible();for(const link of await group.getByRole('link').all())await expect(link).toBeVisible();}
+  await expect(footer.getByRole('link',{name:'Privacy & data use'})).toBeVisible();
+ }
+});

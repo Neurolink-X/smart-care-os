@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import './globals.css';
+import './responsive.css';
 import ThemeControl from './components/theme-control';
 import RouteTop from './components/route-top';
 import InstallApp from './components/install-app';
