@@ -12,7 +12,7 @@ export default async function NewRequest({searchParams}:{searchParams:Promise<{s
   const account=await currentAccount();
   if(!account||account.profile.role!=='family')redirect('/account');
   const {status,service,shift}=await searchParams;
-  const selected=services.some(s=>s.id===service)?service:undefined;
+  const selected=services.some(s=>s.id===service)?service:'elder-care';
   const preferred=['day','night','live-in'].includes(shift??'')?shift:'day';
   const enabled=process.env.CARE_INTAKE_ENABLED==='true';const saved=enabled?await ownAddresses(account):{addresses:[],error:false};
   const next=careDestination({service:selected??'elder-care',shift:preferred});

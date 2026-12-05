@@ -6,7 +6,7 @@ import {safeCareDestination,continuePath} from '../../../lib/care-continuation.m
 import {addressPayload,validAddressId} from '../../../lib/service-address.mjs';
 export async function saveAddress(form:FormData){
  const a=await currentAccount();if(!a||a.profile.role!=='family')redirect('/account');
- const next=safeCareDestination(form.get('next'));
+ const candidate=safeCareDestination(form.get('next'));const next=candidate==='/account/apply'?null:candidate;
  const payload=addressPayload(Object.fromEntries(form));
  if(!payload)redirect(continuePath('/account/addresses',next,'invalid'));
  const {data,error}=await a.client.rpc('care_save_address',payload);
