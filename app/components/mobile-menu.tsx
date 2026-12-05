@@ -1,0 +1,16 @@
+'use client';
+import Link from 'next/link';
+import {useEffect,useRef,useState} from 'react';
+import {usePathname} from 'next/navigation';
+export default function MobileMenu(){
+ const [open,setOpen]=useState(false),root=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null),path=usePathname();
+ useEffect(()=>{setOpen(false)},[path]);
+ useEffect(()=>{if(!open)return;
+  function key(e:KeyboardEvent){if(e.key==='Escape'){setOpen(false);trigger.current?.focus()}}
+  function outside(e:PointerEvent){if(!root.current?.contains(e.target as Node))setOpen(false)}
+  document.addEventListener('keydown',key);document.addEventListener('pointerdown',outside);
+  return()=>{document.removeEventListener('keydown',key);document.removeEventListener('pointerdown',outside)};
+ },[open]);
+ const links=[['Explore services','/#services'],['Care plans','/plans'],['How care works','/#how-care-works'],['Sign in','/login'],['Become a caregiver','/register']];
+ return <div className="care-mobile-menu" ref={root}><button type="button" ref={trigger} className="care-menu-trigger" aria-label={open?'Close menu':'Open menu'} aria-expanded={open} aria-controls="care-mobile-links" onClick={()=>setOpen(v=>!v)}><span>Menu</span><span aria-hidden="true">{open?'×':'☰'}</span></button><nav id="care-mobile-links" aria-label="Mobile menu" hidden={!open}>{links.map(([name,href])=><Link key={href} href={href} prefetch={!['/login','/register'].includes(href)?undefined:false} onClick={()=>setOpen(false)}>{name}</Link>)}</nav></div>;
+}
