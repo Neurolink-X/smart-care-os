@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-test('monthly cards appear on relevant pages',async({page})=>{await page.goto('/');await expect(page.getByRole('link',{name:'Request monthly quote'})).toHaveCount(2);await page.goto('/services/baby-care');await expect(page.getByRole('link',{name:'Request monthly quote'})).toHaveCount(1);await page.goto('/services/home-nursing');await expect(page.getByRole('link',{name:'Request monthly quote'})).toHaveCount(0);});
+test('monthly cards appear on relevant pages',async({page})=>{await page.goto('/');await expect(page.getByRole('link',{name:'View monthly plan'})).toHaveCount(2);await page.goto('/services/baby-care');await expect(page.getByRole('link',{name:'View monthly plan'})).toHaveCount(1);await page.goto('/services/home-nursing');await expect(page.getByRole('link',{name:'View monthly plan'})).toHaveCount(0);});
 test('theme preference persists across reload and navigation',async({page})=>{await page.goto('/');await page.getByLabel('Appearance').selectOption('dark');await expect(page.locator('html')).toHaveAttribute('data-theme','dark');await page.goto('/plans');await expect(page.locator('html')).toHaveAttribute('data-theme','dark');await page.getByLabel('Appearance').selectOption('light');await expect(page.locator('html')).toHaveAttribute('data-theme','light');});
 test('public pages avoid horizontal overflow',async({page})=>{for(const path of ['/','/plans','/services/baby-care','/login']){await page.goto(path);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();}});
 test('installed standalone display hides app install prompt',async({page})=>{await page.addInitScript(()=>{Object.defineProperty(navigator,'standalone',{value:true,configurable:true});});await page.goto('/');await page.evaluate(()=>window.dispatchEvent(new Event('appinstalled')));await expect(page.getByRole('button',{name:'Download app'})).toHaveCount(0);});
@@ -60,4 +60,32 @@ test('local photographic hero and every service image load instead of illustrati
   await expect(img).toHaveAttribute('src',/\/images\/care\/(baby-care|elder-care)-960\.webp$/);
   await expect.poll(()=>img.evaluate((el:HTMLImageElement)=>el.complete&&el.naturalWidth>0)).toBe(true);
  }
+});
+
+test('daily and monthly tabs navigate to a new page from the top',async({page})=>{
+ await page.goto('/plans');
+ await page.getByRole('link',{name:'Daily & overnight',exact:true}).click();
+ await expect(page).toHaveURL(/\/plans\/daily$/);
+ await expect(page.getByRole('heading',{level:1})).toHaveText('Daily and overnight care');
+ await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeLessThanOrEqual(2);
+ await page.getByRole('link',{name:'Monthly',exact:true}).click();
+ await expect(page).toHaveURL(/\/plans\/monthly$/);
+ await expect(page.getByRole('link',{name:'View monthly plan'})).toHaveCount(2);
+ await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeLessThanOrEqual(2);
+ await page.getByRole('link',{name:'View monthly plan'}).first().click();
+ await expect(page).toHaveURL(/\/find-care\?plan=baby-month$/);
+ await expect(page.getByLabel('Care service')).toHaveValue('baby-care');
+});
+test('night plan preserves its correct service and shift',async({page})=>{
+ await page.goto('/plans/daily');
+ await page.locator('.care-plan-option').filter({hasText:'Night senior assistance'}).getByRole('link',{name:'Explore plan'}).click();
+ await expect(page).toHaveURL(/\/find-care\?plan=elder-night$/);
+ await expect(page.getByLabel('Care service')).toHaveValue('elder-care');
+ await expect(page.getByLabel('Preferred shift')).toHaveValue('night');
+ await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeLessThanOrEqual(2);
+});
+test('invalid public selection safely defaults to general care preview',async({page})=>{
+ await page.goto('/find-care?service=invalid&plan=unknown');
+ await expect(page.getByLabel('Care service')).toHaveValue('elder-care');
+ await expect(page.getByLabel('Preferred shift')).toHaveValue('day');
 });
