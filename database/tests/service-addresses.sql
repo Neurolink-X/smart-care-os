@@ -82,6 +82,8 @@ end$$;
 select set_config('request.jwt.claims','{"sub":"71000000-0000-4000-8000-000000000002","session_id":"72000000-0000-4000-8000-000000000002","aal":"aal1"}',true);
 do $$begin
  if exists(select 1 from public.care_offer_contacts(array['76000000-0000-4000-8000-000000000001'::uuid])) then raise exception 'Other family contact leak';end if;
+ begin perform public.care_staff_order_details(array[current_setting('test.request_id')::uuid]);raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
+ begin perform public.care_staff_plan_contacts(array[current_setting('test.plan_id')::uuid]);raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
 end$$;
 select set_config('request.jwt.claims','{"sub":"71000000-0000-4000-8000-000000000004","session_id":"72000000-0000-4000-8000-000000000004","aal":"aal1"}',true);
 do $$begin
@@ -91,6 +93,10 @@ select set_config('request.jwt.claims','{"sub":"71000000-0000-4000-8000-00000000
 do $$begin
  if (select phone from public.care_visit_address(current_setting('test.request_id')::uuid)) is distinct from '9876543210' then raise exception 'Staff contact unavailable';end if;
  if (select phone from public.care_plan_address(current_setting('test.plan_id')::uuid)) is distinct from '9876543210' then raise exception 'Staff monthly contact unavailable';end if;
+ if (select phone from public.care_staff_order_details(array[current_setting('test.request_id')::uuid])) is distinct from '9876543210' then raise exception 'Staff card contact unavailable';end if;
+ if (select worker_pay_paise from public.care_staff_order_details(array[current_setting('test.request_id')::uuid])) is null then raise exception 'Staff earnings quote unavailable';end if;
+ if (select phone from public.care_staff_plan_contacts(array[current_setting('test.plan_id')::uuid])) is distinct from '9876543210' then raise exception 'Staff plan card contact unavailable';end if;
+ if has_function_privilege('anon','public.care_staff_order_details(uuid[])','EXECUTE') or has_function_privilege('anon','public.care_staff_plan_contacts(uuid[])','EXECUTE') then raise exception 'Anonymous staff detail grant';end if;
 end$$;
 select set_config('request.jwt.claims','{"sub":"71000000-0000-4000-8000-000000000001","session_id":"72000000-0000-4000-8000-000000000001","aal":"aal1"}',true);
 do $$begin

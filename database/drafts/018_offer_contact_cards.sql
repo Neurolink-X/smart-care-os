@@ -34,4 +34,31 @@ create function public.care_offer_contacts(p_offers uuid[]) returns table(offer_
 language sql security invoker set search_path='' as $$select * from care_private.offer_contacts(p_offers)$$;
 revoke all on function care_private.offer_contacts(uuid[]),public.care_offer_contacts(uuid[]) from public,anon,authenticated;
 grant execute on function care_private.offer_contacts(uuid[]),public.care_offer_contacts(uuid[]) to authenticated;
+-- Staff-only bounded projection includes unassigned orders; no raw account or auth-table access.
+create function care_private.staff_order_details(p_requests uuid[]) returns table(request_id uuid,postal_code text,locality text,city text,state text,line1 text,landmark text,contact_name text,phone text,label text,family_id uuid,caregiver_id uuid,assignment_status text,provider_display_name text,starts_at timestamptz,ends_at timestamptz,offer_status text,quote_paise integer,worker_pay_paise integer,family_accepted boolean,caregiver_accepted boolean,monthly_cycle_id uuid,guardian_consent boolean)
+language plpgsql security definer set search_path='' as $$
+begin
+ perform care_private.require_staff(array['dispatcher','admin','super_admin']);
+ if p_requests is null or cardinality(p_requests)>100 then raise exception 'Invalid order selection' using errcode='22023';end if;
+ return query select r.id,r.postal_code,d.locality,d.city,d.state,d.line1,d.landmark,d.contact_name,d.phone,d.label,r.family_id,a.caregiver_id,a.status,o.provider_display_name,coalesce(o.starts_at,lower(a.period),r.planned_start),coalesce(o.ends_at,upper(a.period),r.planned_end),o.status,o.family_price_paise,o.caregiver_pay_paise,o.family_accepted_at is not null,o.caregiver_accepted_at is not null,r.monthly_cycle_id,r.guardian_consent
+ from public.care_requests r
+ left join care_private.service_addresses d on d.id=r.address_id and d.family_id=r.family_id
+ left join lateral(select x.* from public.care_assignments x where x.request_id=r.id order by (x.status in ('reserved','confirmed','in_progress')) desc,x.created_at desc,x.id limit 1) a on true
+ left join lateral(select x.* from public.care_booking_offers x where x.assignment_id=a.id order by x.created_at desc,x.id limit 1) o on true
+ where r.id=any(p_requests);
+end$$;
+create function public.care_staff_order_details(p_requests uuid[]) returns table(request_id uuid,postal_code text,locality text,city text,state text,line1 text,landmark text,contact_name text,phone text,label text,family_id uuid,caregiver_id uuid,assignment_status text,provider_display_name text,starts_at timestamptz,ends_at timestamptz,offer_status text,quote_paise integer,worker_pay_paise integer,family_accepted boolean,caregiver_accepted boolean,monthly_cycle_id uuid,guardian_consent boolean)
+language sql security invoker set search_path='' as $$select * from care_private.staff_order_details(p_requests)$$;
+create function care_private.staff_plan_contacts(p_plans uuid[]) returns table(plan_id uuid,postal_code text,locality text,city text,state text,line1 text,landmark text,contact_name text,phone text,label text)
+language plpgsql security definer set search_path='' as $$
+begin
+ perform care_private.require_staff(array['admin','super_admin']);
+ if p_plans is null or cardinality(p_plans)>100 then raise exception 'Invalid plan selection' using errcode='22023';end if;
+ return query select r.id,r.postal_code,d.locality,d.city,d.state,d.line1,d.landmark,d.contact_name,d.phone,d.label
+ from public.care_plan_requests r left join care_private.service_addresses d on d.id=r.address_id and d.family_id=r.family_id where r.id=any(p_plans);
+end$$;
+create function public.care_staff_plan_contacts(p_plans uuid[]) returns table(plan_id uuid,postal_code text,locality text,city text,state text,line1 text,landmark text,contact_name text,phone text,label text)
+language sql security invoker set search_path='' as $$select * from care_private.staff_plan_contacts(p_plans)$$;
+revoke all on function care_private.staff_order_details(uuid[]),public.care_staff_order_details(uuid[]),care_private.staff_plan_contacts(uuid[]),public.care_staff_plan_contacts(uuid[]) from public,anon,authenticated;
+grant execute on function care_private.staff_order_details(uuid[]),public.care_staff_order_details(uuid[]),care_private.staff_plan_contacts(uuid[]),public.care_staff_plan_contacts(uuid[]) to authenticated;
 commit;
