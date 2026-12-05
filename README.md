@@ -57,3 +57,5 @@ Support extension: draft 011 adds guarded complaint transitions, reopening, priv
 Verification extension: draft 012 private evidence intake/quarantine, trusted scan gate, reviewer acceptance, approval prerequisite, expiry queue, credential revocation and invalid-reservation replacement. Storage and scanner not configured. See docs/evidence-rollout.md.
 
 Renewal extension: initial staff TOTP enrollment, gated credential reapplication, owner-scoped read status and deduplicated in-app reminder generator. Draft 013 and scheduler not activated; no email or payment automation. See docs/renewal-mfa-release.md.
+
+Shift extension: two-party attendance confirmation, staff lifecycle checks, pre-start replacement and dedicated shift board. Draft 014 unapplied; disposable PostgreSQL schema CI added. See docs/shift-release.md.

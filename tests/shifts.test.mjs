@@ -1,0 +1,8 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {shiftActions,shiftInput} from '../lib/shifts.mjs';
+const start=Date.parse('2027-01-01T08:00:00Z'),end=start+8*3600000;
+const row={starts_at:new Date(start).toISOString(),ends_at:new Date(end).toISOString(),lifecycle_status:'confirmed',my_arrival:false,my_departure:false,arrival_count:0,replacement_status:null};
+test('attendance cannot be reported early or twice',()=>{assert.deepEqual(shiftActions(row,false,start-3600000),['replacement']);assert.deepEqual(shiftActions(row,false,start),['arrival']);assert.deepEqual(shiftActions({...row,my_arrival:true},false,start),[]);});
+test('replacement requires no arrival and before-start staff review',()=>{const x={...row,replacement_status:'requested'};assert.deepEqual(shiftActions(x,false,start-1000),[]);assert.deepEqual(shiftActions(x,true,start-1000),['release']);assert.deepEqual(shiftActions({...x,arrival_count:1},true,start-1000),[]);assert.deepEqual(shiftActions(x,true,start),[]);});
+test('departure only during post-shift confirmation window',()=>{const x={...row,lifecycle_status:'in_progress'};assert.deepEqual(shiftActions(x,false,end-1000),[]);assert.deepEqual(shiftActions(x,false,end),['departure']);assert.deepEqual(shiftActions(x,false,end+86400001),[]);});
+test('shift mutations require explicit review and valid enums',()=>{const id='beaa7ff2-9d21-4ec8-bc4b-0ad12d201f90';assert.ok(shiftInput({id,value:'arrival',reviewed:true},'attendance'));assert.equal(shiftInput({id,value:'complete',reviewed:true},'attendance'),null);assert.equal(shiftInput({id,value:'arrival',reviewed:false},'attendance'),null);});
