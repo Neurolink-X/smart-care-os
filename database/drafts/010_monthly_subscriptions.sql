@@ -35,6 +35,8 @@ declare actor uuid; r public.care_plan_requests%rowtype; rate care_private.rate_
 begin
  actor:=care_private.require_staff(array['admin','super_admin']);perform care_private.subscription_gate();
  if p_start is null or extract(day from p_start)<>1 or p_start<= (now() at time zone 'Asia/Kolkata')::date or p_start>((now() at time zone 'Asia/Kolkata')::date+interval '90 days')::date or p_shift is null or p_shift not in ('day','night') or p_minutes is null or p_minutes not between 60 and 720 or p_days is null or p_days not between 1 and 26 or p_hour is null or p_hour not between 0 and 23 then raise exception 'Invalid terms';end if;
+ if p_days>(select count(*) from generate_series(p_start::timestamp,(p_start+interval '1 month'-interval '1 day')::timestamp,interval '1 day') g where extract(isodow from g)<>7) then raise exception 'Insufficient calendar days';end if;
+ if (p_shift='day' and p_hour not between 6 and 17) or (p_shift='night' and p_hour between 6 and 17) then raise exception 'Shift and start time mismatch';end if;
  select * into r from public.care_plan_requests where id=p_request for update;
  if not found or r.plan_id not in ('baby-month','elder-month') or not r.non_emergency or (r.plan_id='baby-month' and not r.guardian_consent) or r.status not in ('requested','quoted') then raise exception 'Plan unavailable';end if;
  select * into prior from care_private.monthly_cycles where plan_request_id=r.id order by period_start desc limit 1 for update;
@@ -79,6 +81,7 @@ begin
   if n<>c.shift_days then raise exception 'Insufficient calendar days';end if;
   target:='active';
  elsif p_action='cancel_future' and c.status in ('accepted','active') then
+  perform 1 from public.care_requests q where q.monthly_cycle_id=c.id order by q.id for update;
   if exists(select 1 from public.care_requests q where q.monthly_cycle_id=c.id and q.status not in ('requested','screening','cancelled','completed')) then raise exception 'Staff must reconcile assigned care first';end if;
   update public.care_requests set status='cancelled' where monthly_cycle_id=c.id and status in ('requested','screening');target:='cancelled';
  elsif p_action='end' and c.status='active' and c.period_end::timestamp at time zone 'Asia/Kolkata'<=now() and not exists(select 1 from public.care_requests q where q.monthly_cycle_id=c.id and q.status not in ('completed','cancelled')) then target:='ended';
