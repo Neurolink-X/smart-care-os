@@ -96,4 +96,35 @@ do $$begin
  if not exists(select 1 from public.care_notifications where kind='booking_cancelled') then raise exception 'Cancellation notification missing';end if;
 end$$;
 reset role;
+-- Exercise worker decline, competing reservation, safe release and reallocation.
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000001","session_id":"82000000-0000-4000-8000-000000000001","aal":"aal1"}',true);
+insert into public.care_requests(family_id,service_id,postal_code,shift,guardian_consent,non_emergency,idempotency_key,address_id,requested_start,requested_end,care_need)
+select auth.uid(),'elder-care','208001','day',false,true,gen_random_uuid(),current_setting('test.addr')::uuid,current_setting('test.start')::timestamptz,current_setting('test.start')::timestamptz+interval '2 hours','mobility' from generate_series(1,2);
+select set_config('test.retry',(select id::text from public.care_requests where status='requested' order by id limit 1),true);
+select set_config('test.competing',(select id::text from public.care_requests where status='requested' and id<>current_setting('test.retry')::uuid limit 1),true);
+select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000003","session_id":"82000000-0000-4000-8000-000000000003","aal":"aal1"}',true);
+do $$begin
+ begin perform public.care_reserve_shift(current_setting('test.retry')::uuid,current_setting('test.start')::timestamptz,current_setting('test.start')::timestamptz+interval '2 hours');raise exception 'MFA bypass';exception when insufficient_privilege then null;end;
+end$$;
+select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000003","session_id":"82000000-0000-4000-8000-000000000003","aal":"aal2"}',true);
+do $$begin
+ if public.care_reserve_shift(current_setting('test.retry')::uuid,current_setting('test.start')::timestamptz,current_setting('test.start')::timestamptz+interval '2 hours') is null then raise exception 'Retry reservation failed';end if;
+ if public.care_reserve_shift(current_setting('test.competing')::uuid,current_setting('test.start')::timestamptz,current_setting('test.start')::timestamptz+interval '2 hours') is not null then raise exception 'Overlapping worker reservation';end if;
+end$$;
+select set_config('test.retry_offer',public.care_publish_priced(current_setting('test.retry')::uuid,'Synthetic professional','Synthetic retry')::text,true);
+select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000002","session_id":"82000000-0000-4000-8000-000000000002","aal":"aal1"}',true);
+do $$begin
+ if public.care_respond_offer(current_setting('test.retry_offer')::uuid,'decline')<>'released' then raise exception 'Worker decline failed';end if;
+ if exists(select 1 from public.care_offer_contacts(array[current_setting('test.retry_offer')::uuid]) where phone is not null or line1 is not null) then raise exception 'Declined offer contact leak';end if;
+end$$;
+select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000003","session_id":"82000000-0000-4000-8000-000000000003","aal":"aal2"}',true);
+do $$begin
+ if public.care_reserve_shift(current_setting('test.competing')::uuid,current_setting('test.start')::timestamptz,current_setting('test.start')::timestamptz+interval '2 hours') is null then raise exception 'Declined reservation did not release worker';end if;
+end$$;
+reset role;
+do $$begin
+ if (select status from public.care_requests where id=current_setting('test.retry')::uuid)<>'screening' then raise exception 'Declined request not returned to screening';end if;
+ if (select count(*) from public.care_assignments where caregiver_id='81000000-0000-4000-8000-000000000002' and status in ('reserved','confirmed','in_progress'))<>1 then raise exception 'Active assignment count mismatch';end if;
+end$$;
 rollback;
