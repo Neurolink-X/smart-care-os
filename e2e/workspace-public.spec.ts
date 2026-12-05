@@ -11,3 +11,27 @@ test('mobile menu closes on selection and Escape',async({page,isMobile})=>{test.
 
 test('dedicated public pages render',async({page})=>{for(const path of ['/services','/find-care','/how-it-works','/caregivers','/safety','/about','/help']){await page.goto(path);await expect(page.getByRole('heading',{level:1})).toBeVisible();await expect(page.getByRole('link',{name:'Snehva home'}).first()).toBeVisible();}});
 test('daily plans grouped by care type',async({page})=>{await page.goto('/plans');await expect(page.locator('.care-plan-category')).toHaveCount(2);await expect(page.locator('.care-plan-option')).toHaveCount(4);});
+
+test('fresh visitor defaults to light even on a dark system',async({page})=>{
+ await page.emulateMedia({colorScheme:'dark'});
+ await page.goto('/');
+ await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+ await expect(page.getByLabel('Appearance')).toHaveValue('light');
+});
+test('find care opens its own functional route',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('link',{name:'Find the right care'}).click();
+ await expect(page).toHaveURL(/\/find-care$/);
+ await expect(page.getByLabel('Care service')).toBeVisible();
+ await expect(page.getByLabel('PIN code')).toBeVisible();
+});
+test('public brand and install identity agree',async({page,request})=>{
+ await page.goto('/');
+ await expect(page.getByRole('link',{name:'Snehva home'}).first()).toBeVisible();
+ const res=await request.get('/manifest.webmanifest');
+ expect(res.ok()).toBeTruthy();
+ const manifest=await res.json();
+ expect(manifest.name).toBe('Snehva');
+ expect(manifest.short_name).toBe('Snehva');
+ expect(manifest.id).toBe('/');
+});
