@@ -1,6 +1,7 @@
 'use server';
 import {redirect} from 'next/navigation';
 import {currentAccount} from '../../lib/auth/server';
+import {bookingIntakeOpen} from '../../lib/intake-state';
 import {bookingAddress} from '../../lib/address-server';
 import {careDestination} from '../../lib/care-continuation.mjs';
 import {dailyPreference} from '../../lib/booking-preferences.mjs';
@@ -9,7 +10,7 @@ import {revalidatePath} from 'next/cache';
 export async function submitCareRequest(form:FormData){
   const account=await currentAccount();
   if(!account||account.profile.role!=='family')redirect('/account');
-  if(process.env.CARE_INTAKE_ENABLED!=='true')redirect('/account/new-request?status=disabled');
+  if(!await bookingIntakeOpen(account))redirect('/account/new-request?status=disabled');
   const pref=dailyPreference({service:form.get('serviceId'),date:form.get('date'),time:form.get('time'),hours:form.get('hours'),need:form.get('need')});
   const next=careDestination({service:form.get('serviceId'),shift:pref?.shift});
   if(!pref)redirect(next?next+'&status=invalid':'/account/new-request?status=invalid');
@@ -32,7 +33,7 @@ export async function submitCareRequest(form:FormData){
 export async function submitCareApplication(form:FormData){
   const account=await currentAccount();
   if(!account||account.profile.role!=='caregiver')redirect('/account');
-  if(process.env.CARE_INTAKE_ENABLED!=='true')redirect('/account/apply?status=disabled');
+  if(!await bookingIntakeOpen(account))redirect('/account/apply?status=disabled');
   const parsed=multiApplicationPayload({serviceIds:form.getAll('serviceId'),accuracyConfirmed:form.get('accuracyConfirmed')==='on'});
   if(!parsed.ok||!parsed.value)redirect('/account/apply?status=invalid');
   const rows=parsed.value.serviceIds.map(service_id=>({caregiver_id:account.user.id,service_id}));
