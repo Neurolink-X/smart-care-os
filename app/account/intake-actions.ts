@@ -2,7 +2,7 @@
 import {redirect} from 'next/navigation';
 import {currentAccount} from '../../lib/auth/server';
 import {careDestination} from '../../lib/care-continuation.mjs';
-import {requestPayload,applicationPayload} from '../../lib/intake.mjs';
+import {requestPayload,multiApplicationPayload} from '../../lib/intake.mjs';
 import {revalidatePath} from 'next/cache';
 export async function submitCareRequest(form:FormData){
   const account=await currentAccount();
@@ -27,9 +27,10 @@ export async function submitCareApplication(form:FormData){
   const account=await currentAccount();
   if(!account||account.profile.role!=='caregiver')redirect('/account');
   if(process.env.CARE_INTAKE_ENABLED!=='true')redirect('/account/apply?status=disabled');
-  const parsed=applicationPayload({serviceId:form.get('serviceId'),accuracyConfirmed:form.get('accuracyConfirmed')==='on'});
+  const parsed=multiApplicationPayload({serviceIds:form.getAll('serviceId'),accuracyConfirmed:form.get('accuracyConfirmed')==='on'});
   if(!parsed.ok||!parsed.value)redirect('/account/apply?status=invalid');
-  const {error}=await account.client.from('caregiver_applications').insert({caregiver_id:account.user.id,service_id:parsed.value.serviceId});
-  if(error&&error.code!=='23505')redirect('/account/apply?status=failed');
-  revalidatePath('/account');redirect('/account');
+  const rows=parsed.value.serviceIds.map(service_id=>({caregiver_id:account.user.id,service_id}));
+  const {error}=await account.client.from('caregiver_applications').upsert(rows,{onConflict:'caregiver_id,service_id',ignoreDuplicates:true});
+  if(error)redirect('/account/apply?status=failed');
+  revalidatePath('/account');revalidatePath('/account/apply');redirect('/account/apply?status=saved');
 }
