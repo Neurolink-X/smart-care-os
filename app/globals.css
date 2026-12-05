@@ -170,12 +170,11 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 .care-hero-integrated .care-hero-intro{grid-area:intro;min-width:0}
 .care-hero-integrated .care-hero-intro h1{margin:10px 0 12px}
 .care-hero-integrated .care-hero-intro>p:not(.eyebrow){font-size:clamp(15px,1.5vw,20px);margin:0;color:var(--muted)}
-.care-hero-integrated .care-hero-middle{display:contents}
 .care-hero-integrated .care-hero-services{grid-area:services;margin:0;position:relative;z-index:1}
 .care-hero-integrated .care-hero-actions{grid-area:actions;position:relative;z-index:1;margin:6px 0 0}
 .care-hero-integrated .care-launch-note{grid-area:note;margin:0;position:relative;z-index:1}
-.care-home .care-hero-integrated .care-hero-art{grid-area:art;position:relative;align-self:stretch;display:flex;align-items:center;overflow:hidden;min-width:0;min-height:0;background:transparent;margin:0 -24px 0 0}
-.care-home .care-hero-integrated .care-hero-art .care-photo{width:100%;height:100%;min-height:0;max-height:460px;object-fit:cover!important;object-position:70% center;border-radius:0;aspect-ratio:auto;mask-image:linear-gradient(90deg,transparent 0%,#000 25%,#000 96%,transparent 100%);-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 25%,#000 96%,transparent 100%)}
+.care-home .care-hero-integrated .care-hero-art{grid-area:art;position:relative;align-self:center;display:block;overflow:hidden;min-width:0;min-height:0;background:transparent;margin:0}
+.care-home .care-hero-integrated .care-hero-art .care-photo{display:block;width:100%;height:auto;min-height:0;max-height:none;object-fit:contain!important;object-position:center;border-radius:0;aspect-ratio:auto;margin:0;mask-image:linear-gradient(90deg,transparent 0%,#000 4%,#000 97%,transparent 100%);-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 4%,#000 97%,transparent 100%)}
 .care-footer .care-footer-grid{gap:18px;grid-template-columns:1.1fr 1fr 1fr 1fr 1fr}
 .care-footer .care-footer-grid>div>a:not(.brand){min-height:0;margin:0;padding:5px 0;line-height:1.35;font-size:14px;display:block}
 .care-footer .care-footer-grid h2{margin:0 0 5px;font-size:14px}
@@ -191,16 +190,18 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
  .care-header .care-header-inner{gap:8px;padding-inline:12px;min-height:60px}
  .care-header .daykin-artwork{width:clamp(115px,38vw,155px)}
  .care-header .care-header-actions{margin-left:auto}
- .care-home .care-hero-integrated .care-hero-copy{grid-template-columns:minmax(0,1fr);grid-template-areas:"intro" "middle" "actions" "note";padding:20px 16px 16px;gap:14px}
+ .care-home .care-hero-integrated .care-hero-copy{grid-template-columns:minmax(0,1fr);grid-template-areas:"intro" "services" "actions" "note" "art";padding:20px 16px 0;gap:12px}
  .care-home .care-hero-integrated .care-hero-intro h1{font-size:clamp(29px,7.5vw,42px);line-height:1.12;letter-spacing:-.035em}
- .care-hero-integrated .care-hero-middle{grid-area:middle;display:grid;grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);align-items:center;min-height:185px;gap:0;margin-right:-16px;position:relative}
- .care-hero-integrated .care-hero-services{grid-area:auto;display:grid;grid-template-columns:1fr;gap:8px;align-content:center}
- .care-hero-integrated .care-hero-services a{font-size:12px;line-height:1.35;gap:4px;white-space:normal}
- .care-home .care-hero-integrated .care-hero-art{grid-area:auto;height:100%;min-height:185px;margin:0;align-self:stretch}
- .care-home .care-hero-integrated .care-hero-art .care-photo{position:absolute;inset:0;width:100%;height:100%;object-position:72% center;mask-image:linear-gradient(90deg,transparent,#000 20%),linear-gradient(0deg,transparent,#000 15%,#000 86%,transparent);mask-composite:intersect;-webkit-mask-image:linear-gradient(90deg,transparent,#000 20%),linear-gradient(0deg,transparent,#000 15%,#000 86%,transparent);-webkit-mask-composite:source-in}
+ .care-hero-integrated .care-hero-services{grid-area:services;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;align-content:center}
+ .care-hero-integrated .care-hero-services a{font-size:13px;line-height:1.35;gap:5px;white-space:normal}
+ .care-home .care-hero-integrated .care-hero-art{grid-area:art;height:auto;min-height:0;margin:0 -16px;align-self:stretch;justify-self:stretch}
+ .care-home .care-hero-integrated .care-hero-art .care-photo{position:static;width:100%;height:auto;aspect-ratio:16/9;object-position:center;mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent),linear-gradient(180deg,transparent,#000 9%);mask-composite:intersect;-webkit-mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent),linear-gradient(180deg,transparent,#000 9%);-webkit-mask-composite:source-in}
  .care-hero-integrated .care-hero-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
  .care-hero-integrated .care-hero-actions a{padding:9px 6px;min-height:44px;font-size:13px;line-height:1.3;text-align:center}
- .care-hero-integrated .care-launch-note{font-size:12px}
+ .care-hero-integrated .care-launch-note{font-size:12px;line-height:1.45}
+ .care-hero-integrated .care-hero-services span{flex:0 0 20px}
+ .care-hero-integrated .care-hero-intro .eyebrow{margin:0}
+ .care-hero-integrated .care-hero-intro h1{margin:8px 0 10px}
  .care-footer{padding:20px 16px 12px}
  .care-footer .care-footer-grid>div>a:not(.brand){padding:7px 0;font-size:13px}
  .care-footer .care-footer-grid{gap:12px 16px}
