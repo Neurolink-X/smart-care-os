@@ -90,7 +90,7 @@ end$$;
 revoke all on function care_private.address_actor(),care_private.bind_service_address(),public.care_my_addresses(),public.care_save_address(text,text,text,text,text,text,text,text,text),public.care_archive_address(uuid),public.care_visit_address(uuid) from public,anon,authenticated;
 grant execute on function public.care_my_addresses(),public.care_save_address(text,text,text,text,text,text,text,text,text),public.care_archive_address(uuid),public.care_visit_address(uuid) to authenticated;
 -- Offer-scoped access avoids exposing request identifiers on worker lists.
-create function public.care_offer_address(p_offer uuid) returns table(label text,contact_name text,phone text,line1 text,locality text,landmark text,city text,state text,postal_code text) language plpgsql security definer set search_path='' as $
+create function public.care_offer_address(p_offer uuid) returns table(label text,contact_name text,phone text,line1 text,locality text,landmark text,city text,state text,postal_code text) language plpgsql security definer set search_path='' as $$
 declare actor uuid; o public.care_booking_offers%rowtype; actor_role text;
 begin
  actor:=care_private.require_booking_actor();
@@ -102,8 +102,8 @@ begin
  elsif actor_role in ('dispatcher','admin','super_admin') then perform care_private.require_staff(array['dispatcher','admin','super_admin']);
  else raise exception 'Access denied' using errcode='42501';end if;
  return query select * from public.care_visit_address(o.request_id);
-end$;
-create function public.care_plan_address(p_plan uuid) returns table(label text,contact_name text,phone text,line1 text,locality text,landmark text,city text,state text,postal_code text) language plpgsql security definer set search_path='' as $
+end$$;
+create function public.care_plan_address(p_plan uuid) returns table(label text,contact_name text,phone text,line1 text,locality text,landmark text,city text,state text,postal_code text) language plpgsql security definer set search_path='' as $$
 declare actor uuid; actor_role text; req public.care_plan_requests%rowtype;
 begin
  actor:=care_private.require_booking_actor();
@@ -114,17 +114,17 @@ begin
  elsif actor_role in ('admin','super_admin') then perform care_private.require_staff(array['admin','super_admin']);
  else raise exception 'Access denied' using errcode='42501';end if;
  return query select a.label,a.contact_name,a.phone,a.line1,a.locality,a.landmark,a.city,a.state,a.postal_code from care_private.service_addresses a where a.id=req.address_id and a.family_id=req.family_id;
-end$;
+end$$;
 revoke all on function public.care_offer_address(uuid),public.care_plan_address(uuid) from public,anon,authenticated;
 grant execute on function public.care_offer_address(uuid),public.care_plan_address(uuid) to authenticated;
 -- Before confirmation, offer participants see only service PIN, not street or phone.
-create function public.care_offer_areas() returns table(offer_id uuid,postal_code text) language plpgsql security definer set search_path='' as $
+create function public.care_offer_areas() returns table(offer_id uuid,postal_code text) language plpgsql security definer set search_path='' as $$
 declare actor uuid;
 begin
  actor:=care_private.require_booking_actor();
  if not exists(select 1 from public.care_accounts a where a.id=actor and a.active and a.approval_status='approved' and a.role in ('family','caregiver')) then raise exception 'Access denied' using errcode='42501';end if;
  return query select o.id,r.postal_code from public.care_booking_offers o join public.care_requests r on r.id=o.request_id where actor in (o.family_id,o.caregiver_id) order by o.created_at desc limit 50;
-end$;
+end$$;
 revoke all on function public.care_offer_areas() from public,anon,authenticated;
 grant execute on function public.care_offer_areas() to authenticated;
 commit;

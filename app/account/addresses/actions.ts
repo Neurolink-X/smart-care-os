@@ -8,11 +8,13 @@ export async function saveAddress(form:FormData){
  const a=await currentAccount();if(!a||a.profile.role!=='family')redirect('/account');
  const candidate=safeCareDestination(form.get('next'));const next=candidate==='/account/apply'?null:candidate;
  const payload=addressPayload(Object.fromEntries(form));
- if(!payload)redirect(continuePath('/account/addresses',next,'invalid'));
+ const setup=form.get('setup')==='1'&&!next;const fail=(status:string)=>continuePath('/account/addresses',next,status)+(setup?'&setup=1':'');
+ if(!payload)redirect(fail('invalid'));
  const {data,error}=await a.client.rpc('care_save_address',payload);
- if(error||!validAddressId(data))redirect(continuePath('/account/addresses',next,'failed'));
+ if(error||!validAddressId(data))redirect(fail('failed'));
  revalidatePath('/account/addresses');
  if(next&&next!=='/account/apply')redirect(next);
+ if(setup)redirect('/account');
  redirect('/account/addresses?status=saved');
 }
 export async function archiveAddress(form:FormData){
