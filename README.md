@@ -27,3 +27,5 @@ Use a private secrets manager, separate production/staging databases, row-level 
 
 ## Care operations extension
 Six daily/monthly plan options, quote request intake, caregiver availability slots, feedback and complaint intake, PWA manifest and icon. SQL draft 003 is not deployed. Subscription activation, payments, earnings, review operations, notification delivery and automatic allocation remain gated and incomplete. No fake payments or live care confirmations.
+
+Staff extension: MFA-gated read-only verification, request and support queues; advisory shift ranking and review checklist. See docs/remaining-gates.md for open production requirements. No staff mutations or real assignment enabled.
