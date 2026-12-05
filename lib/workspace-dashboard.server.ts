@@ -1,7 +1,7 @@
 import 'server-only';
 import {currentAccount} from './auth/server';
-import {visibleProfessionalOffers} from './professional.mjs';
-import {metricState,offerActionCount} from './workspace-dashboard.mjs';
+import {visibleProfessionalOffers,offerBucket} from './professional.mjs';
+import {metricState} from './workspace-dashboard.mjs';
 type Account=NonNullable<Awaited<ReturnType<typeof currentAccount>>>;
 type Result={count:number|null;error:unknown};
 type Metric={label:string;href:string;detail:string;value:number|null;state:string};
@@ -37,15 +37,15 @@ export async function loadWorkspaceDashboard(a:Account,category:string|null=null
   type Offer={service_id:string;lifecycle_status:string;status:string;accepted:boolean;expires_at:string};
   const offers=booking?Promise.resolve(client.rpc('care_priced_offers')).catch(()=>null):Promise.resolve(null);
   const offerTally=async(predicate:(x:Offer)=>boolean)=>{const r=await offers;return {count:r&&!r.error&&Array.isArray(r.data)?visibleProfessionalOffers(r.data,category).filter(predicate).length:null,error:r?.error??(!r?'Unavailable':null)};};
-  const offerHref='/account/bookings'+(category?'?service='+category:'');
+  const offerHref=(state:string)=>'/account/bookings?'+new URLSearchParams({state,...(category?{service:category}:{})});
   add('Applications under review','/account/apply','Pending professional verification',true,()=>tally(x=>pending.includes(x.status)));
   add('Currently verified categories','/account/apply','Category credentials and clinical expiry checked; allocation separately verified',true,()=>tally(x=>x.status==='approved'&&Date.parse(x.verification_expires_at??'')>Date.now()&&(!['home-nursing','physiotherapy'].includes(x.service_id)||Date.parse(x.license_expires_at??'')>Date.now())));
   add('Upcoming availability','/account/availability','Account-wide availability windows',true,()=>client.from('care_availability').select('id',{count:'exact',head:true}).eq('caregiver_id',user.id).gte('ends_at',new Date().toISOString()));
-  add('New offers',offerHref,'Among latest 50 offers',booking,()=>offerTally(x=>offerActionCount([x])===1));
-  add('Accepted offers',offerHref,'Awaiting final confirmation; latest 50',booking,()=>offerTally(x=>x.lifecycle_status==='proposal'&&x.accepted&&['offered','accepted'].includes(x.status)&&Date.parse(x.expires_at)>Date.now()));
+  add('New offers',offerHref('new'),'Among latest 50 offers',booking,()=>offerTally(x=>offerBucket(x)==='new'));
+  add('Accepted offers',offerHref('accepted'),'Awaiting final confirmation; latest 50',booking,()=>offerTally(x=>offerBucket(x)==='accepted'));
   add('Confirmed shifts','/account/shifts'+(category?'?service='+category:''),'Among latest 50 offers',booking,()=>offerTally(x=>x.lifecycle_status==='confirmed'));
-  add('Completed care',offerHref,'Among latest 50 offers',booking,()=>offerTally(x=>x.lifecycle_status==='completed'));
-  add('Declined offers',offerHref,'Among latest 50 offers; may include customer declines',booking,()=>offerTally(x=>x.status==='declined'));
+  add('Completed care',offerHref('completed'),'Among latest 50 offers',booking,()=>offerTally(x=>offerBucket(x)==='completed'));
+  add('Declined offers',offerHref('declined'),'Among latest 50 offers; may include customer declines',booking,()=>offerTally(x=>offerBucket(x)==='declined'));
  }
  if(canReview)add('Verification queue','/account/staff?section=verification','Pending or under review',staff,()=>client.from('caregiver_applications').select('service_id',{count:'exact',head:true}).in('status',pending));
  if(canDispatch){
