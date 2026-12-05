@@ -29,3 +29,5 @@ Use a private secrets manager, separate production/staging databases, row-level 
 Six daily/monthly plan options, quote request intake, caregiver availability slots, feedback and complaint intake, PWA manifest and icon. SQL draft 003 is not deployed. Subscription activation, payments, earnings, review operations, notification delivery and automatic allocation remain gated and incomplete. No fake payments or live care confirmations.
 
 Staff extension: MFA-gated read-only verification, request and support queues; advisory shift ranking and review checklist. See docs/remaining-gates.md for open production requirements. No staff mutations or real assignment enabled.
+
+Registration extension: adult-only email signup and confirmation callback, gated by CARE_REGISTRATION_ENABLED, CARE_APP_URL and account access configuration. Trusted account activation is still manual and not implemented in UI. Finance and notifications are read-only views with draft 005, not payment processing, payout or notification delivery. All five database drafts are unapplied.
