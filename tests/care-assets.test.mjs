@@ -27,5 +27,5 @@ test('local illustrations retained and WebP asset variants validated when presen
  }
  assert.equal(Object.keys(manifest).length,12);
  assert.ok(files===0||files===12,'Upload all six photo pairs together');
- if(process.env.CARE_PHOTOS_REQUIRED==='true')assert.equal(files,12,'Photo release requires all binary assets in Git');
+ assert.equal(files,12,'Photo release requires all binary assets in Git');
 });

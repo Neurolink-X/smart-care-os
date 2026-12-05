@@ -108,3 +108,5 @@ test('integrated Daykin wordmark and bright palette stay visible across public p
  const manifest=await (await request.get('/manifest.webmanifest')).json();
  expect(manifest.theme_color).toBe('#1557D6');expect(manifest.name).toBe('Daykin');
 });
+
+test('public navigation stays in the same document and worker photos resolve',async({page})=>{await page.goto('/');await page.evaluate(()=>{document.documentElement.dataset.navigationProbe='same-document'});await page.locator('footer').getByRole('link',{name:'Caregiver opportunities'}).click();await expect(page).toHaveURL(/\/caregivers$/);await expect(page.locator('html')).toHaveAttribute('data-navigation-probe','same-document');const images=page.locator('main img.care-photo');await expect(images).toHaveCount(6);for(const img of await images.all()){await img.scrollIntoViewIfNeeded();await expect.poll(()=>img.evaluate((x:HTMLImageElement)=>x.complete&&x.naturalWidth>0)).toBeTruthy();}});

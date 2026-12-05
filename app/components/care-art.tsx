@@ -6,8 +6,7 @@ export default function CareArt({id,hero=false,wide=false}:{id:string;hero?:bool
  const folder='/images/care/';
  const low=folder+id+'-'+small+'.webp',high=folder+id+'-'+large+'.webp';
  // All responsive variants are checked by the release asset test. No runtime filesystem probe.
- const ready=true;
- const className=(hero?'care-art care-art-hero':'care-art care-art-card')+(ready?' care-photo':'');
+ const className=(hero?'care-art care-art-hero':'care-art care-art-card')+' care-photo';
  const sizes=hero?'(max-width: 760px) calc(100vw - 32px), (max-width: 1280px) 52vw, 660px':wide?'(max-width: 760px) calc(100vw - 48px), (max-width: 1280px) 48vw, 620px':'(max-width: 360px) calc(100vw - 32px), (max-width: 760px) 48vw, (max-width: 1050px) 32vw, 300px';
- return <img className={className} src={ready?low:folder+id+'.svg'} srcSet={ready?low+' '+small+'w, '+high+' '+large+'w':undefined} sizes={ready?sizes:undefined} alt={ready?subject:'Illustration: '+subject} width={ready?large:720} height={ready?(id==='family'?675:720):450} loading={hero?'eager':'lazy'} decoding="async" fetchPriority={hero?'high':'auto'}/>;
+ return <img className={className} src={low} srcSet={low+' '+small+'w, '+high+' '+large+'w'} sizes={sizes} alt={subject} width={large} height={id==='family'?675:720} loading={hero?'eager':'lazy'} decoding="async" fetchPriority={hero?'high':'auto'}/>;
 }

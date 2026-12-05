@@ -43,7 +43,10 @@ export async function loadWorkspaceDashboard(a:Account,category:string|null=null
   add('Upcoming availability','/account/availability','Account-wide availability windows',true,()=>client.from('care_availability').select('id',{count:'exact',head:true}).eq('caregiver_id',user.id).gte('ends_at',new Date().toISOString()));
   add('New offers',offerHref('new'),'Among latest 50 offers',booking,()=>offerTally(x=>offerBucket(x)==='new'));
   add('Accepted offers',offerHref('accepted'),'Awaiting final confirmation; latest 50',booking,()=>offerTally(x=>offerBucket(x)==='accepted'));
-  add('Confirmed shifts','/account/shifts'+(category?'?service='+category:''),'Among latest 50 offers',booking,()=>offerTally(x=>x.lifecycle_status==='confirmed'));
+  add('Confirmed shifts',offerHref('confirmed'),'Among latest 50 offers',booking,()=>offerTally(x=>offerBucket(x)==='confirmed'));
+  add('Care in progress',offerHref('in_progress'),'Among latest 50 offers',booking,()=>offerTally(x=>offerBucket(x)==='in_progress'));
+  add('Expired offers',offerHref('expired'),'Among latest 50 offers',booking,()=>offerTally(x=>offerBucket(x)==='expired'));
+  add('Earnings records','/account/finance','Account-wide financial records; not settled earnings',true,()=>client.from('care_finance_entries').select('id',{count:'exact',head:true}).eq('entry_kind','earning'));
   add('Completed care',offerHref('completed'),'Among latest 50 offers',booking,()=>offerTally(x=>offerBucket(x)==='completed'));
   add('Declined offers',offerHref('declined'),'Among latest 50 offers; may include customer declines',booking,()=>offerTally(x=>offerBucket(x)==='declined'));
  }
