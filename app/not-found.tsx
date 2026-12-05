@@ -1,0 +1,1 @@
+export default function NotFound(){return <main><section className="recovery-panel"><h1>Page not found</h1><p>Explore our care services or return to your account.</p><div className="account-links"><a className="primary" href="/">Explore care</a><a href="/account">My account</a></div></section></main>;}

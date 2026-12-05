@@ -40,3 +40,6 @@ Staff transactions extension: draft 006, approval/rejection forms and guarded pr
 Booking offers extension: draft 007 provides role-specific quote views, independent acceptance, decline, pre-confirmation cancellation and replacement requeue. All booking controls remain off. Final confirmation, scheduled expiry, secure evidence review and actual payment are pending. See docs/booking-offers.md.
 
 Pricing/lifecycle extension: versioned local rate cards and automatic price calculation, private cost structure, staff confirmation, check-in, completion, pre-start cancellation and incident review. Draft 008 is unapplied; no rates seeded or payments enabled. See docs/pricing-lifecycle.md.
+
+## Resilience and regression
+See docs/recovery-runbook.md for bounded preview recovery, auth dependency handling, route fallbacks, safe telemetry and public browser regression tests. Run npm run build then npm run test:e2e after installing Chromium. Dedicated database and authenticated integration testing remain mandatory.

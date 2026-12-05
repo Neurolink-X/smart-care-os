@@ -1,0 +1,1 @@
+export default function Loading(){return <main aria-busy="true"><section className="recovery-panel"><p role="status">Loading your account…</p><div className="recovery-skeleton" aria-hidden="true"/><div className="recovery-skeleton" aria-hidden="true"/></section></main>;}
