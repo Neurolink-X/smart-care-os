@@ -1,5 +1,6 @@
 import 'server-only';
 import {currentAccount} from './auth/server';
+import {visibleProfessionalOffers} from './professional.mjs';
 import {metricState,offerActionCount} from './workspace-dashboard.mjs';
 type Account=NonNullable<Awaited<ReturnType<typeof currentAccount>>>;
 type Result={count:number|null;error:unknown};
@@ -9,8 +10,10 @@ type ReadResult={data:unknown[]|null;error:unknown};
 const on=(key:string)=>process.env[key]==='true';
 const openRequests=['requested','screening','awaiting_confirmation','confirmed','in_progress','incident_review'];
 const pending=['pending','under_review'];
-export async function loadWorkspaceDashboard(a:Account){
+export async function loadWorkspaceDashboard(a:Account,category:string|null=null){
  const {client,user,profile}=a,role=profile.role;
+ type Category={service_id:string;status:string;verification_expires_at:string|null;license_expires_at:string|null;created_at:string};
+ const categoryJob=profile.role==='caregiver'?Promise.resolve(client.from('caregiver_applications').select('service_id,status,verification_expires_at,license_expires_at,created_at').eq('caregiver_id',user.id).order('service_id')).catch(()=>null):Promise.resolve(null);
  const jobs:Promise<Metric>[]=[];
  const add=(label:string,href:string,detail:string,enabled:boolean,read:()=>PromiseLike<Result>)=>{
   jobs.push((async()=>{let result:Result|null=null;if(enabled){try{result=await read()}catch{result=null}}return {label,href,detail,...metricState(enabled,result)}})());
@@ -29,10 +32,20 @@ export async function loadWorkspaceDashboard(a:Account){
   add('Plan requests','/account/plans','Requested or quoted',true,()=>client.from('care_plan_requests').select('id',{count:'exact',head:true}).eq('family_id',user.id).in('status',['requested','quoted']));
  }
  if(role==='caregiver'){
-  add('Applications under review','/account/apply','Pending professional verification',true,()=>client.from('caregiver_applications').select('service_id',{count:'exact',head:true}).eq('caregiver_id',user.id).in('status',pending));
-  add('Approved categories','/account/evidence','Current verification expiry; eligibility rechecked when allocated',true,()=>client.from('caregiver_applications').select('service_id',{count:'exact',head:true}).eq('caregiver_id',user.id).eq('status','approved').gt('verification_expires_at',new Date().toISOString()));
-  add('Future availability','/account/availability','Recorded future availability windows',true,()=>client.from('care_availability').select('id',{count:'exact',head:true}).eq('caregiver_id',user.id).gte('starts_at',new Date().toISOString()));
-  add('Offers awaiting your response','/account/bookings','Among latest 50 offers',booking,async()=>{const r=await client.rpc('care_priced_offers');return {count:r.error||!Array.isArray(r.data)?null:offerActionCount(r.data),error:r.error}});
+  const scoped=async()=>{const r=await categoryJob;return r&&!r.error&&Array.isArray(r.data)?(r.data as Category[]).filter(x=>!category||x.service_id===category):null;};
+  const tally=async(predicate:(x:Category)=>boolean)=>{const rows=await scoped();return {count:rows?rows.filter(predicate).length:null,error:rows?null:'Unavailable'};};
+  type Offer={service_id:string;lifecycle_status:string;status:string;accepted:boolean;expires_at:string};
+  const offers=booking?Promise.resolve(client.rpc('care_priced_offers')).catch(()=>null):Promise.resolve(null);
+  const offerTally=async(predicate:(x:Offer)=>boolean)=>{const r=await offers;return {count:r&&!r.error&&Array.isArray(r.data)?visibleProfessionalOffers(r.data,category).filter(predicate).length:null,error:r?.error??(!r?'Unavailable':null)};};
+  const offerHref='/account/bookings'+(category?'?service='+category:'');
+  add('Applications under review','/account/apply','Pending professional verification',true,()=>tally(x=>pending.includes(x.status)));
+  add('Currently verified categories','/account/apply','Category credentials and clinical expiry checked; allocation separately verified',true,()=>tally(x=>x.status==='approved'&&Date.parse(x.verification_expires_at??'')>Date.now()&&(!['home-nursing','physiotherapy'].includes(x.service_id)||Date.parse(x.license_expires_at??'')>Date.now())));
+  add('Upcoming availability','/account/availability','Account-wide availability windows',true,()=>client.from('care_availability').select('id',{count:'exact',head:true}).eq('caregiver_id',user.id).gte('ends_at',new Date().toISOString()));
+  add('New offers',offerHref,'Among latest 50 offers',booking,()=>offerTally(x=>offerActionCount([x])===1));
+  add('Accepted offers',offerHref,'Awaiting final confirmation; latest 50',booking,()=>offerTally(x=>x.lifecycle_status==='proposal'&&x.accepted&&['offered','accepted'].includes(x.status)&&Date.parse(x.expires_at)>Date.now()));
+  add('Confirmed shifts','/account/shifts'+(category?'?service='+category:''),'Among latest 50 offers',booking,()=>offerTally(x=>x.lifecycle_status==='confirmed'));
+  add('Completed care',offerHref,'Among latest 50 offers',booking,()=>offerTally(x=>x.lifecycle_status==='completed'));
+  add('Declined offers',offerHref,'Among latest 50 offers; may include customer declines',booking,()=>offerTally(x=>x.status==='declined'));
  }
  if(canReview)add('Verification queue','/account/staff?section=verification','Pending or under review',staff,()=>client.from('caregiver_applications').select('service_id',{count:'exact',head:true}).in('status',pending));
  if(canDispatch){
@@ -59,9 +72,10 @@ export async function loadWorkspaceDashboard(a:Account){
  const recentJob=(async()=>{
   try{
    if(role==='family'){const r=await client.from('care_requests').select('id,service_id,status,created_at').eq('family_id',user.id).order('created_at',{ascending:false}).limit(5);recentError=!!r.error;recent=(r.data??[]).map(x=>({key:x.id,service:x.service_id,status:x.status,created:x.created_at}));}
-   if(role==='caregiver'){const r=await client.from('caregiver_applications').select('service_id,status,created_at').eq('caregiver_id',user.id).order('created_at',{ascending:false}).limit(5);recentError=!!r.error;recent=(r.data??[]).map(x=>({key:x.service_id,service:x.service_id,status:x.status,created:x.created_at}));}
+   if(role==='caregiver'){const r=await categoryJob;recentError=!r||!!r.error;recent=((r?.data??[]) as Category[]).filter(x=>!category||x.service_id===category).sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,5).map(x=>({key:x.service_id,service:x.service_id,status:x.status,created:x.created_at}));}
   }catch{recentError=true}
  })();
  const [metrics]=await Promise.all([Promise.all(jobs),recentJob]);
- return {metrics,recent,recentError,operationsOpen:role==='family'||role==='caregiver'?on('CARE_INTAKE_ENABLED'):staff};
+ const categoryResult=await categoryJob;const categories=(categoryResult?.data??[]) as Category[];
+ return {metrics,recent,recentError,categories,categoriesError:role==='caregiver'&&(!categoryResult||!!categoryResult.error),operationsOpen:role==='family'||role==='caregiver'?on('CARE_INTAKE_ENABLED'):staff};
 }
