@@ -10,9 +10,10 @@ import {revalidatePath} from 'next/cache';
 export async function submitCareRequest(form:FormData){
   const account=await currentAccount();
   if(!account||account.profile.role!=='family')redirect('/account');
-  if(!await bookingIntakeOpen(account))redirect('/account/new-request?status=disabled');
   const pref=dailyPreference({service:form.get('serviceId'),date:form.get('date'),time:form.get('time'),hours:form.get('hours'),need:form.get('need')});
-  const next=careDestination({service:form.get('serviceId'),shift:pref?.shift});
+  const hour=String(parseInt(String(form.get('time')),10));
+  const next=careDestination({service:form.get('serviceId'),shift:pref?.shift??(Number(hour)>=6&&Number(hour)<18?'day':'night'),day:form.get('date'),hour,hours:form.get('hours'),address:form.get('addressId'),need:form.get('need')});
+  if(!await bookingIntakeOpen(account))redirect(next?next+'&status=disabled':'/account/new-request?status=disabled');
   if(!pref)redirect(next?next+'&status=invalid':'/account/new-request?status=invalid');
   const address=await bookingAddress(account,form.get('addressId'));
   if(!address)redirect(next?next+'&status=address':'/account/new-request?status=address');

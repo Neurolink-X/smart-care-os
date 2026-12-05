@@ -13,7 +13,7 @@ export async function publishOffer(f:FormData){
  const v=offerInput({request:f.get('request'),price:'0.01',pay:'0.01',name:f.get('name'),scope:f.get('scope'),reviewed:f.get('reviewed')==='on'});
  if(!v)redirect('/account/staff?section=bookings&status=invalid');
  const {error}=await a.client.rpc('care_publish_priced',{p_request:v.request,p_name:v.name,p_scope:v.scope});
- redirect('/account/staff?section=bookings&status='+(error?'failed':'saved'));
+ redirect('/account/staff?'+new URLSearchParams({section:'bookings',request:v.request,status:error?'failed':'saved'}));
 }
 export async function respondOffer(f:FormData){
  const a=await currentAccount();if(!a||!['family','caregiver'].includes(a.profile.role))redirect('/account');
