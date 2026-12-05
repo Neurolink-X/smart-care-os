@@ -7,6 +7,7 @@ export async function proxy(request:NextRequest){
   let response=NextResponse.next({request});
   response.headers.set('Cache-Control','private, no-store');
   if(!config)return response;
+  if(request.nextUrl.pathname==='/find-care'&&!request.cookies.getAll().some(c=>/^sb-.*-auth-token(?:\.\d+)?$/.test(c.name)))return response;
   const client=createServerClient(config.url,config.key,{global:{fetch:(input,init)=>boundedFetch(input,init??{},8000)},cookies:{
     getAll:()=>request.cookies.getAll(),
     setAll:(items)=>{items.forEach(({name,value})=>request.cookies.set(name,value));response=NextResponse.next({request});items.forEach(({name,value,options})=>response.cookies.set(name,value,options));}
@@ -22,4 +23,4 @@ export async function proxy(request:NextRequest){
   response.headers.set('Cache-Control','private, no-store');
   return response;
 }
-export const config={matcher:['/account/:path*','/login','/register','/forgot-password','/auth/:path*']};
+export const config={matcher:['/find-care','/account/:path*','/login','/register','/forgot-password','/auth/:path*']};

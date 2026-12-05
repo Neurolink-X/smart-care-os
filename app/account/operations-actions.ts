@@ -1,6 +1,8 @@
 'use server';
 import {redirect} from 'next/navigation';
 import {currentAccount} from '../../lib/auth/server';
+import {bookingAddress} from '../../lib/address-server';
+import {careDestination} from '../../lib/care-continuation.mjs';
 import {carePlans,availabilityPayload,planPayload,feedbackPayload} from '../../lib/plans.mjs';
 async function authorize(role:string,path:string){
  const a=await currentAccount();
@@ -17,9 +19,11 @@ export async function addAvailability(form:FormData){
 }
 export async function requestPlan(form:FormData){
  const a=await authorize('family','/account/plans');
- const v=planPayload({planId:form.get('planId'),postalCode:form.get('postalCode'),guardianConsent:form.get('guardianConsent')==='on',nonEmergency:form.get('nonEmergency')==='on'});
+ const next=careDestination({plan:form.get('planId')});const address=await bookingAddress(a,form.get('addressId'));
+ if(!address)redirect(next?.startsWith('/account/plans?')?next+'&status=address':'/account/plans?status=address');
+ const v=planPayload({planId:form.get('planId'),postalCode:address.postal_code,guardianConsent:form.get('guardianConsent')==='on',nonEmergency:form.get('nonEmergency')==='on'});
  if(!v||!carePlans.some(p=>p.id===v.planId&&p.frequency==='monthly'))redirect('/account/plans?status=invalid');
- const {error}=await a.client.from('care_plan_requests').insert({family_id:a.user.id,plan_id:v.planId,postal_code:v.postalCode,guardian_consent:v.guardianConsent,non_emergency:true});
+ const {error}=await a.client.from('care_plan_requests').insert({family_id:a.user.id,plan_id:v.planId,postal_code:v.postalCode,address_id:address.id,guardian_consent:v.guardianConsent,non_emergency:true});
  redirect('/account/plans?status='+(error?'failed':'saved'));
 }
 export async function submitFeedback(form:FormData){
