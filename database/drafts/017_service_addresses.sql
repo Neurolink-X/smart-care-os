@@ -117,4 +117,14 @@ begin
 end$;
 revoke all on function public.care_offer_address(uuid),public.care_plan_address(uuid) from public,anon,authenticated;
 grant execute on function public.care_offer_address(uuid),public.care_plan_address(uuid) to authenticated;
+-- Before confirmation, offer participants see only service PIN, not street or phone.
+create function public.care_offer_areas() returns table(offer_id uuid,postal_code text) language plpgsql security definer set search_path='' as $
+declare actor uuid;
+begin
+ actor:=care_private.require_booking_actor();
+ if not exists(select 1 from public.care_accounts a where a.id=actor and a.active and a.approval_status='approved' and a.role in ('family','caregiver')) then raise exception 'Access denied' using errcode='42501';end if;
+ return query select o.id,r.postal_code from public.care_booking_offers o join public.care_requests r on r.id=o.request_id where actor in (o.family_id,o.caregiver_id) order by o.created_at desc limit 50;
+end$;
+revoke all on function public.care_offer_areas() from public,anon,authenticated;
+grant execute on function public.care_offer_areas() to authenticated;
 commit;
