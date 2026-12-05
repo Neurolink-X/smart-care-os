@@ -31,3 +31,6 @@ Six daily/monthly plan options, quote request intake, caregiver availability slo
 Staff extension: MFA-gated read-only verification, request and support queues; advisory shift ranking and review checklist. See docs/remaining-gates.md for open production requirements. No staff mutations or real assignment enabled.
 
 Registration extension: adult-only email signup and confirmation callback, gated by CARE_REGISTRATION_ENABLED, CARE_APP_URL and account access configuration. Trusted account activation is still manual and not implemented in UI. Finance and notifications are read-only views with draft 005, not payment processing, payout or notification delivery. All five database drafts are unapplied.
+
+## Visual assets
+Six original local vector illustrations integrated into home, service detail and care plan pages. See docs/image-assets.md. No external image requests.
