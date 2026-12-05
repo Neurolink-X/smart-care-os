@@ -1,0 +1,45 @@
+import {test,expect,type Browser,type Page} from '@playwright/test';
+import {createHmac} from 'node:crypto';
+const required=(key:string)=>{const v=process.env[key];if(!v)throw Error('Missing staging configuration: '+key);return v;};
+function totp(secret:string){const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';let bits=0,value=0;const bytes:number[]=[];for(const ch of secret.toUpperCase().replace(/=+$/,'')){const n=alphabet.indexOf(ch);if(n<0)throw Error('Invalid test authenticator');value=(value<<5)|n;bits+=5;if(bits>=8){bytes.push((value>>>(bits-8))&255);bits-=8;}}const count=Buffer.alloc(8);count.writeBigUInt64BE(BigInt(Math.floor(Date.now()/30000)));const h=createHmac('sha1',Buffer.from(bytes)).update(count).digest();return String((h.readUInt32BE(h[h.length-1]&15)&0x7fffffff)%1000000).padStart(6,'0');}
+async function login(browser:Browser,role:string){const context=await browser.newContext();const page=await context.newPage();await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill(required('STAGING_'+role+'_EMAIL'));await page.getByLabel('Password',{exact:true}).fill(required('STAGING_'+role+'_PASSWORD'));await page.getByRole('button',{name:'Sign in',exact:true}).click();if(['ADMIN','SUPER_ADMIN','DISPATCHER','REVIEWER'].includes(role)){await expect(page).toHaveURL(/\/auth\/mfa/);await page.getByLabel('Security code').fill(totp(required('STAGING_'+role+'_TOTP')));await page.getByRole('button',{name:'Verify',exact:true}).click();}await expect(page).toHaveURL(/\/account(?:\?|$)/);return {context,page};}
+const localDay=(offset:number)=>new Date(Date.now()+19800000+offset*86400000).toISOString().slice(0,10);
+async function notify(page:Page,message:string){await page.goto('/account/notifications');await expect(page.getByRole('heading',{name:message,exact:true}).first()).toBeVisible();}
+test('real authenticated customer -> admin -> caregiver -> super admin -> confirmation',async({browser})=>{
+ test.setTimeout(180000);
+ const sessions=[];try{
+ const customer=await login(browser,'FAMILY');sessions.push(customer.context);
+ const worker=await login(browser,'CAREGIVER');sessions.push(worker.context);
+ const admin=await login(browser,'ADMIN');sessions.push(admin.context);
+ const superAdmin=await login(browser,'SUPER_ADMIN');sessions.push(superAdmin.context);
+ const other=await login(browser,'OTHER_FAMILY');sessions.push(other.context);
+ const dispatcher=await login(browser,'DISPATCHER');sessions.push(dispatcher.context);
+ const reviewer=await login(browser,'REVIEWER');sessions.push(reviewer.context);
+ const day=localDay(2),pin=required('STAGING_TEST_PIN'),suffix=Date.now().toString(36),street='Synthetic QA Street '+suffix,phone='9876543210';
+ await worker.page.goto('/account/availability');await worker.page.getByLabel('Start',{exact:true}).fill(day+'T09:00');await worker.page.getByLabel('End',{exact:true}).fill(day+'T11:00');await worker.page.getByLabel('Service PIN').fill(pin);await worker.page.getByRole('button',{name:'Add shift'}).click();await expect(worker.page.getByText('Availability saved.',{exact:true})).toBeVisible();
+ await customer.page.goto('/find-care?service=elder-care');await customer.page.getByRole('link',{name:'Continue to booking',exact:false}).click();
+ await expect(customer.page).toHaveURL(/\/account\/(new-request|addresses)/);
+ if(!customer.page.url().includes('/account/addresses'))await customer.page.getByRole('link',{name:'Add another address'}).click();
+ await customer.page.getByLabel('Adult contact name').fill('Synthetic QA Adult');await customer.page.getByLabel('Mobile number').fill(phone);await customer.page.getByLabel('House / flat and street').fill(street);await customer.page.getByLabel('Locality',{exact:true}).fill('QA locality');await customer.page.getByLabel('City / district').fill('Kanpur');await customer.page.getByLabel('State',{exact:true}).fill('UP');await customer.page.getByLabel('PIN code').fill(pin);await customer.page.getByRole('button',{name:'Save address and continue'}).click();
+ await expect(customer.page).toHaveURL(/\/account\/new-request/);await customer.page.getByLabel('Preferred date').fill(day);await customer.page.getByLabel('Start time (IST)').selectOption('09:00');await customer.page.getByLabel('Hours',{exact:true}).selectOption('2');await expect(customer.page.getByText(street,{exact:false}).last()).toBeVisible();await customer.page.getByLabel('This is not an emergency.').check();await customer.page.getByRole('button',{name:'Submit care request'}).click();await expect(customer.page.getByText('Care request received.',{exact:false})).toBeVisible();
+ const link=await customer.page.getByRole('link',{name:'View service address'}).first().getAttribute('href');const id=new URL(link!,'https://local.invalid').searchParams.get('request');expect(id).toMatch(/^[0-9a-f-]{36}$/);
+ await other.page.goto('/account/requests');await expect(other.page.locator('a[href*="'+id+'"]')).toHaveCount(0);
+ const route='/account/staff?section=bookings&request='+id;
+ await admin.page.goto(route);await expect(admin.page.getByText(street,{exact:false}).first()).toBeVisible();await expect(admin.page.getByText(phone,{exact:false}).first()).toBeVisible();
+ await dispatcher.page.goto(route);await expect(dispatcher.page.getByText(street,{exact:false}).first()).toBeVisible();
+ await reviewer.page.goto(route);await expect(reviewer.page.getByText(street,{exact:false})).toHaveCount(0);
+ await admin.page.getByRole('button',{name:'Find and reserve caregiver'}).click();await expect(admin.page.getByText('Shift reserved for review.',{exact:true})).toBeVisible();
+ await superAdmin.page.goto(route);await superAdmin.page.getByLabel('Verified caregiver display name').fill('Synthetic QA professional');await superAdmin.page.getByLabel('Agreed care scope').fill('Synthetic mobility support '+suffix);await superAdmin.page.getByLabel('I reviewed the provider, scope, price and terms.').check();await superAdmin.page.getByRole('button',{name:'Send booking offer'}).click();await expect(superAdmin.page.getByText('Update saved.',{exact:true})).toBeVisible();
+ await worker.page.goto('/account/bookings');const offer=worker.page.locator('article').filter({hasText:suffix});await expect(offer).toHaveCount(1);await expect(offer.getByText(street,{exact:false})).toHaveCount(0);await expect(offer.getByText(phone,{exact:false})).toHaveCount(0);await offer.getByRole('button',{name:'Accept offer'}).click();
+ await superAdmin.page.goto(route);await expect(superAdmin.page.getByRole('button',{name:'Confirm booking',exact:true})).toHaveCount(0);
+ await customer.page.goto('/account/bookings');await customer.page.locator('article').filter({hasText:suffix}).getByRole('button',{name:'Accept offer'}).click();
+ await superAdmin.page.goto(route);await superAdmin.page.getByLabel('I have verified the required consent, safety checks and evidence for this action.').check();await superAdmin.page.getByRole('button',{name:'Confirm booking',exact:true}).click();await expect(superAdmin.page.getByText('Booking confirmed. Customer and caregiver have been notified.',{exact:true})).toBeVisible();
+ await worker.page.goto('/account/bookings');await expect(worker.page.locator('article').filter({hasText:suffix}).getByText(street,{exact:false})).toBeVisible();await expect(worker.page.locator('article').filter({hasText:suffix}).locator('a[href="tel:+91'+phone+'"]')).toBeVisible();
+ await customer.page.goto('/account/bookings');await expect(customer.page.locator('article').filter({hasText:suffix}).getByText('Booking confirmed. Your care visit is scheduled.',{exact:true})).toBeVisible();
+ for(const p of [customer.page,worker.page])await notify(p,'Your care visit is confirmed. View the booking details.');
+ await admin.page.goto(route);await admin.page.getByLabel('I have verified the required consent, safety checks and evidence for this action.').check();await admin.page.getByRole('button',{name:'Cancel booking',exact:true}).click();await expect(admin.page.getByText('Booking cancelled.',{exact:true})).toBeVisible();
+ await worker.page.goto('/account/bookings');await expect(worker.page.locator('article').filter({hasText:suffix}).getByText(street,{exact:false})).toHaveCount(0);
+ await customer.page.goto('/account/plans?plan=elder-month&hours=8');await customer.page.getByLabel('Care service',{exact:true}).selectOption('recovery-month');await expect(customer.page.getByLabel('Hours per visit')).toHaveValue('8');await expect(customer.page.getByText('Recovery care requires an individual quote.',{exact:true})).toBeVisible();await expect(customer.page.getByRole('button',{name:'Request monthly quote'})).toBeVisible();
+ }finally{for(const session of sessions)await session.close();}
+});
+test('staging finder responds within budget and does not cache authenticated pages',async({request})=>{const start=Date.now();const r=await request.get('/find-care');expect(r.ok()).toBeTruthy();expect(Date.now()-start).toBeLessThan(5000);const a=await request.get('/account',{maxRedirects:0});expect([302,303,307,308]).toContain(a.status());expect(a.headers()['cache-control']??'').not.toMatch(/(?:^|,)\s*public/);});

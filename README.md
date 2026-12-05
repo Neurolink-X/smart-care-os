@@ -129,3 +129,6 @@ Database triggers create in-app notifications atomically with committed customer
 
 ### Monthly merchandising and loading states
 Monthly cards include service-specific non-clinical scope, suitable family use cases, direct tier selection, clear estimate caveats and FAQs. Recovery care retains individually reviewed rates. Responsive branded skeletons cover public routes, workspace, address, booking and monthly pages; CSS-only motion respects reduced-motion settings. Booking/address submit controls reflect pending server actions and prevent repeated clicks. Daily default date is tomorrow in IST (today remains selectable); monthly dashboard without a specific plan permits all monthly services. Existing safety gates stay closed until verified launch.
+
+### Shared quality and release framework
+See [Daykin testing framework](docs/testing-framework.md) for feature contracts, real roles, mandatory transactional booking integration and authenticated synthetic staging. Public closed-mode browser success does not establish operational readiness. CI Release gate aggregates required code and database results; external branch/deployment enforcement and protected staging setup must be verified separately.
