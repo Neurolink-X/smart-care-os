@@ -29,3 +29,10 @@ export async function withdrawRequest(f:FormData){
  const id=uuidInput(f.get('id'));if(!id||f.get('reviewed')!=='on')redirect('/account/requests?status=invalid');
  const r=await a.client.rpc('care_withdraw_request',{p_request:id,p_reviewed:true});redirect('/account/requests?status='+(r.error?'failed':'saved'));
 }
+
+export async function closeIncident(f:FormData){
+ const path='/account/booking-board',a=await actor(['super_admin'],path);
+ if(process.env.CARE_LIFECYCLE_ENABLED!=='true')redirect(path+'?status=disabled');
+ const id=uuidInput(f.get('id'));if(!id||f.get('handover')!=='on'||f.get('reviewed')!=='on')redirect(path+'?status=invalid');
+ const r=await a.client.rpc('care_close_incident',{p_request:id,p_handover:true,p_reviewed:true});redirect(path+'?status='+(r.error?'failed':'incident_closed'));
+}
