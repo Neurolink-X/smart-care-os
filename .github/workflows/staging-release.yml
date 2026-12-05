@@ -1,0 +1,45 @@
+name: Authenticated staging release
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: daykin-staging
+  cancel-in-progress: false
+jobs:
+  staging-gate:
+    if: github.ref == 'refs/heads/main'
+    environment: staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      STAGING_BASE_URL: ${{ vars.STAGING_BASE_URL }}
+      STAGING_ALLOWED_HOST: ${{ vars.STAGING_ALLOWED_HOST }}
+      STAGING_SYNTHETIC_ONLY: ${{ vars.STAGING_SYNTHETIC_ONLY }}
+      STAGING_TEST_PIN: ${{ vars.STAGING_TEST_PIN }}
+      STAGING_FAMILY_EMAIL: ${{ secrets.STAGING_FAMILY_EMAIL }}
+      STAGING_FAMILY_PASSWORD: ${{ secrets.STAGING_FAMILY_PASSWORD }}
+      STAGING_CAREGIVER_EMAIL: ${{ secrets.STAGING_CAREGIVER_EMAIL }}
+      STAGING_CAREGIVER_PASSWORD: ${{ secrets.STAGING_CAREGIVER_PASSWORD }}
+      STAGING_ADMIN_EMAIL: ${{ secrets.STAGING_ADMIN_EMAIL }}
+      STAGING_ADMIN_PASSWORD: ${{ secrets.STAGING_ADMIN_PASSWORD }}
+      STAGING_ADMIN_TOTP: ${{ secrets.STAGING_ADMIN_TOTP }}
+      STAGING_SUPER_ADMIN_EMAIL: ${{ secrets.STAGING_SUPER_ADMIN_EMAIL }}
+      STAGING_SUPER_ADMIN_PASSWORD: ${{ secrets.STAGING_SUPER_ADMIN_PASSWORD }}
+      STAGING_SUPER_ADMIN_TOTP: ${{ secrets.STAGING_SUPER_ADMIN_TOTP }}
+      STAGING_OTHER_FAMILY_EMAIL: ${{ secrets.STAGING_OTHER_FAMILY_EMAIL }}
+      STAGING_OTHER_FAMILY_PASSWORD: ${{ secrets.STAGING_OTHER_FAMILY_PASSWORD }}
+      STAGING_DISPATCHER_EMAIL: ${{ secrets.STAGING_DISPATCHER_EMAIL }}
+      STAGING_DISPATCHER_PASSWORD: ${{ secrets.STAGING_DISPATCHER_PASSWORD }}
+      STAGING_DISPATCHER_TOTP: ${{ secrets.STAGING_DISPATCHER_TOTP }}
+      STAGING_REVIEWER_EMAIL: ${{ secrets.STAGING_REVIEWER_EMAIL }}
+      STAGING_REVIEWER_PASSWORD: ${{ secrets.STAGING_REVIEWER_PASSWORD }}
+      STAGING_REVIEWER_TOTP: ${{ secrets.STAGING_REVIEWER_TOTP }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:staging

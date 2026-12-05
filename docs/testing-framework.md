@@ -1,0 +1,29 @@
+# Daykin quality framework
+A green catalogue test is not proof of an operational booking. Distinguish source contract, disposable SQL integration, public browser regression, authenticated staging and production release.
+ 
+| Feature | Actor and permission | Execution and evidence |
+|---|---|---|
+| Authentication | Family/customer, caregiver, dispatcher, reviewer, admin, super admin | Login/registration → verified auth → role and approval lookup → scoped workspace; negative expired/unverified identity and staff MFA |
+| Address | Family owns; assigned worker after confirmation; authorized operations staff | Save form → server action → private address RPC → selected ID; foreign ID and cancellation privacy |
+| Daily care | Family requests; admin/dispatcher reserve; caregiver and family accept; staff confirms | Form → insert/RLS → quote RPC → consent RPC → lifecycle RPC → notifications and UI; closed gate, duplicate and premature confirmation denied |
+| Monthly care | Family requests; admin/super admin quote; customer accepts | Selected service and hours → plan request → rate-specific cycle → generated visits; recovery rates, immutable address, no invented estimate |
+| Verification | Caregiver applies; reviewer/admin/super admin review | Application and evidence → checks → independent category approval; expired credentials not eligible |
+| Attendance | Both participants attest; staff transitions | Attendance RPC → evidence → check-in/completion; invalid times and missing consent denied |
+| Finance/support | Scoped participant and authorized staff | Stored prices, review/refund/feedback; no fake settlement |
+| Governance | Super admin only for privileged account management; staff MFA | Reviewed actions → audited RPC; other roles blocked |
+| Notifications | Owner only | Transactional events → scoped inbox; duplicates/cross-user data denied |
+| Performance | All roles | Response budgets, query bounds, no authenticated cache; real device/load profiling remains separate |
+ 
+Machine-readable feature inventory: `lib/quality-matrix.mjs`. A change must update its relevant positive, negative, role and integration checks. CI tests use synthetic identities in disposable PostgreSQL, not production. The mandatory operational SQL test invokes the actual reserve, publish, accept, confirm and cancel RPCs, rather than writing booking status directly.
+ 
+## Running
+- `npm test`: unit and source contracts.
+- `npm run build && npm run typecheck`: production build and compile.
+- `npm run test:e2e`: public mobile and desktop closed-mode regression.
+- Database CI applies every draft then runs all transactional tests; the aggregate **Release gate** fails if any dependency fails or is skipped.
+- `npm run test:staging`: actual UI and backend on dedicated synthetic staging; fail if configuration missing. No auth artifacts, screenshots or traces are retained. Never point it at production.
+ 
+## Staging prerequisites and release controls
+Provision a separate Supabase project and separate staging deployment with all required booking flags and DB controls enabled only there; apply all migrations. Set a staging hostname containing staging; set STAGING_ALLOWED_HOST to that exact hostname, STAGING_BASE_URL to its HTTPS origin, STAGING_SYNTHETIC_ONLY=true and STAGING_TEST_PIN. Use disposable, approved test accounts for family, unrelated family, caregiver, dispatcher, reviewer, admin and super admin. Staff accounts must have actual enrolled TOTP factors; put emails, passwords and TOTP seeds in protected staging environment secrets named in the workflow. Seed only an approved non-clinical elder-care caregiver and approved local rate at the test PIN; no real users or personal records. Reset disposable data between runs. Restrict the GitHub staging environment to main and required reviewers. The test exercises actual request, saved address, worker availability, role isolation, offers, acceptance, confirmation, notification and cancellation; monthly selection is smoke coverage only. Full monthly quote/activation is covered in disposable SQL; authenticated monthly activation, attendance completion, registration/email delivery, load and restore need additional staging fixtures/tests.
+ 
+Require the GitHub check **Release gate** in main branch protection/rulesets (no admin bypass) and connect Vercel deployment checks to the required CI result. For operational launch, require a successful authenticated staging run for the exact candidate and configuration, plus safety/credential review; a closed-mode green build is never sufficient. Repository rulesets, Vercel promotion controls, protected environments and staging infrastructure are externally configured, not enforced merely by committing this document. Until configured and verified, do not claim release enforcement or enable real booking gates. No actual orders may be accepted until these launch checks pass.

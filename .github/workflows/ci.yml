@@ -54,3 +54,17 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f database/tests/schema-gates.sql
           psql -X -v ON_ERROR_STOP=1 -f database/tests/governance-lifecycle.sql
           psql -X -v ON_ERROR_STOP=1 -f database/tests/service-addresses.sql
+          psql -X -v ON_ERROR_STOP=1 -f database/tests/operational-booking.sql
+  release-gate:
+    name: Release gate
+    if: ${{ always() }}
+    needs: [checks, database-schema]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all mandatory test jobs
+        env:
+          APP: ${{ needs.checks.result }}
+          DB: ${{ needs.database-schema.result }}
+        run: |
+          test "$APP" = success
+          test "$DB" = success
