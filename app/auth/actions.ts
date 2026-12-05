@@ -2,22 +2,25 @@
 import {redirect} from 'next/navigation';
 import {careClient} from '../../lib/auth/server';
 import {verifiedIdentity} from '../../lib/auth/session';
+import {safeCareDestination,continuePath} from '../../lib/care-continuation.mjs';
 import {emailInput,newPassword,otpInput,requestedRole,brandedUrl} from '../../lib/auth/input.mjs';
 import {isTransientAuth} from '../../lib/resilience.mjs';
 export async function resendConfirmation(f:FormData){
+ const next=safeCareDestination(f.get('next'));
  const email=emailInput(f.get('email'));const url=brandedUrl(process.env.CARE_APP_URL,'/auth/verify');
- const c=await careClient();if(!c||!url||process.env.CARE_REGISTRATION_ENABLED!=='true')redirect('/auth/verify?status=disabled');
- if(!email)redirect('/auth/verify?status=invalid');
+ const c=await careClient();if(!c||!url||process.env.CARE_REGISTRATION_ENABLED!=='true')redirect(continuePath('/auth/verify',next,'disabled'));
+ if(!email)redirect(continuePath('/auth/verify',next,'invalid'));
  const {error}=await c.auth.resend({type:'signup',email,options:{emailRedirectTo:url}});
- redirect('/auth/verify?status='+(isTransientAuth(error)?'later':'sent'));
+ redirect(continuePath('/auth/verify',next,isTransientAuth(error)?'later':'sent'));
 }
 export async function verifyEmail(f:FormData){
+ const next=safeCareDestination(f.get('next'));
  const email=emailInput(f.get('email')),token=otpInput(f.get('code'));const c=await careClient();
- if(!c||process.env.CARE_REGISTRATION_ENABLED!=='true')redirect('/auth/verify?status=disabled');
- if(!email||!token)redirect('/auth/verify?status=invalid');
+ if(!c||process.env.CARE_REGISTRATION_ENABLED!=='true')redirect(continuePath('/auth/verify',next,'disabled'));
+ if(!email||!token)redirect(continuePath('/auth/verify',next,'invalid'));
  const {error}=await c.auth.verifyOtp({email,token,type:'signup'});
- if(error)redirect('/auth/verify?status='+(isTransientAuth(error)?'later':'invalid'));
- redirect('/auth/access');
+ if(error)redirect(continuePath('/auth/verify',next,isTransientAuth(error)?'later':'invalid'));
+ redirect(continuePath('/auth/access',next));
 }
 export async function sendReset(f:FormData){
  const email=emailInput(f.get('email')),url=brandedUrl(process.env.CARE_APP_URL,'/auth/reset');const c=await careClient();
@@ -40,10 +43,11 @@ export async function resetPassword(f:FormData){
  redirect('/login?status=reset');
 }
 export async function requestAccess(f:FormData){
- const a=await verifiedIdentity();if(!a)redirect('/login');
- if(process.env.CARE_REGISTRATION_ENABLED!=='true')redirect('/auth/access?status=disabled');
+ const next=safeCareDestination(f.get('next'));
+ const a=await verifiedIdentity();if(!a)redirect(continuePath('/login',next));
+ if(process.env.CARE_REGISTRATION_ENABLED!=='true')redirect(continuePath('/auth/access',next,'disabled'));
  const role=requestedRole(f.get('role'));
- if(!role||f.get('adult')!=='on')redirect('/auth/access?status=invalid');
+ if(!role||f.get('adult')!=='on')redirect(continuePath('/auth/access',next,'invalid'));
  const {error}=await a.client.rpc('care_request_account',{p_role:role});
- redirect('/auth/access?status='+(error?'failed':'saved'));
+ redirect(continuePath('/auth/access',next,error?'failed':'saved'));
 }
