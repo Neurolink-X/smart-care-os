@@ -102,4 +102,31 @@ create function public.care_release_stale_booking(p_request uuid,p_reviewed bool
 create function public.care_withdraw_request(p_request uuid,p_reviewed boolean) returns void language sql security invoker set search_path='' as $$select care_private.withdraw_request(p_request,p_reviewed)$$;
 revoke all on function public.care_account_directory(text,text,integer),public.care_provision_staff(uuid,text,boolean),public.care_staff_access(uuid,text,boolean),public.care_booking_board(text,integer),public.care_release_stale_booking(uuid,boolean),public.care_withdraw_request(uuid,boolean) from public,anon,authenticated;
 grant execute on function public.care_account_directory(text,text,integer),public.care_provision_staff(uuid,text,boolean),public.care_staff_access(uuid,text,boolean),public.care_booking_board(text,integer),public.care_release_stale_booking(uuid,boolean),public.care_withdraw_request(uuid,boolean) to authenticated;
+
+-- A reviewed incident may close the care assignment only after safe handover.
+-- Closing is NOT a normal completion, settlement, refund or automatic replacement.
+create function care_private.close_incident(p_request uuid,p_handover boolean,p_reviewed boolean) returns void
+language plpgsql security definer set search_path='' as $
+declare actor uuid; r public.care_requests%rowtype; a public.care_assignments%rowtype; o public.care_booking_offers%rowtype;
+begin
+ actor:=care_private.require_staff(array['super_admin']);perform care_private.governance_gate();
+ if p_handover is distinct from true or p_reviewed is distinct from true then raise exception 'Safety review required';end if;
+ if not exists(select 1 from care_private.lifecycle_control where enabled) then raise exception 'Lifecycle unavailable';end if;
+ select * into r from public.care_requests where id=p_request for update;
+ if not found or r.status<>'incident_review' then raise exception 'Incident unavailable';end if;
+ select * into a from public.care_assignments where request_id=r.id and status='in_progress' for update;
+ if not found then raise exception 'Assignment unavailable';end if;
+ select * into o from public.care_booking_offers where assignment_id=a.id for update;
+ if not found or o.lifecycle_status<>'incident_review' then raise exception 'Incident unavailable';end if;
+ update public.care_booking_offers set lifecycle_status='cancelled',status='cancelled' where id=o.id;
+ update public.care_assignments set status='cancelled' where id=a.id;
+ update public.care_requests set status='cancelled' where id=r.id;
+ insert into public.care_audit_events(actor_id,request_id,event_type,offer_id,decision) values(actor,r.id,'incident_resolved',o.id,'reviewed_safe_handover');
+end$;
+revoke all on function care_private.close_incident(uuid,boolean,boolean) from public,anon,authenticated;
+grant execute on function care_private.close_incident(uuid,boolean,boolean) to authenticated;
+create function public.care_close_incident(p_request uuid,p_handover boolean,p_reviewed boolean) returns void language sql security invoker set search_path='' as $select care_private.close_incident(p_request,p_handover,p_reviewed)$;
+revoke all on function public.care_close_incident(uuid,boolean,boolean) from public,anon,authenticated;
+grant execute on function public.care_close_incident(uuid,boolean,boolean) to authenticated;
+
 commit;
