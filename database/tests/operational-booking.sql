@@ -146,35 +146,35 @@ select set_config('test.auto_req',(select id::text from public.care_requests whe
 reset role;
 select set_config('test.auto_offer',(select id::text from public.care_booking_offers where request_id=current_setting('test.auto_req')::uuid),true);
 select set_config('test.auto_worker',(select caregiver_id::text from public.care_booking_offers where id=current_setting('test.auto_offer')::uuid),true);
-do $begin
+do $$begin
  if current_setting('test.auto_offer',true) is null or current_setting('test.auto_offer')='' then raise exception 'Automatic offer missing';end if;
  if (select status from public.care_requests where id=current_setting('test.auto_req')::uuid)<>'awaiting_confirmation' then raise exception 'Automatic request status mismatch';end if;
  if not exists(select 1 from public.care_notifications where owner_id=current_setting('test.auto_worker')::uuid and kind='worker_offer') then raise exception 'Automatic worker notification missing';end if;
  if not exists(select 1 from public.care_notifications where owner_id='81000000-0000-4000-8000-000000000004' and kind='staff_new_request') then raise exception 'Super admin notification missing';end if;
-end$;
+end$$;
 set role authenticated;
 select set_config('request.jwt.claims',jsonb_build_object('sub',current_setting('test.auto_worker'),'session_id',case when current_setting('test.auto_worker')='81000000-0000-4000-8000-000000000002' then '82000000-0000-4000-8000-000000000002' else '82000000-0000-4000-8000-000000000007' end,'aal','aal1')::text,true);
 select public.care_respond_offer(current_setting('test.auto_offer')::uuid,'decline');
 reset role;
-do $begin
+do $$begin
  if (select count(*) from public.care_assignments where request_id=current_setting('test.auto_req')::uuid and status='reserved')<>1 then raise exception 'Reassignment missing or duplicate';end if;
  if not exists(select 1 from public.care_booking_offers where request_id=current_setting('test.auto_req')::uuid and caregiver_id<>current_setting('test.auto_worker')::uuid and status='offered') then raise exception 'Offer was not routed to another worker';end if;
  if (select status from public.care_requests where id=current_setting('test.auto_req')::uuid)<>'awaiting_confirmation' then raise exception 'Reassignment status mismatch';end if;
-end$;
+end$$;
 -- Unallocated requests remain actionable even if no worker matches.
 set role authenticated;
 select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000001","session_id":"82000000-0000-4000-8000-000000000001","aal":"aal1"}',true);
 insert into public.care_requests(family_id,service_id,postal_code,shift,guardian_consent,non_emergency,idempotency_key,address_id,requested_start,requested_end,care_need)
 values(auth.uid(),'elder-care','208001','day',false,true,'83000000-0000-4000-8000-000000000008',current_setting('test.addr')::uuid,current_setting('test.auto_start')::timestamptz+interval '3 days',current_setting('test.auto_start')::timestamptz+interval '3 days 2 hours','mobility');
 select set_config('test.no_worker',(select id::text from public.care_requests where idempotency_key='83000000-0000-4000-8000-000000000008'),true);
-do $begin
+do $$begin
  if (select status from public.care_requests where id=current_setting('test.no_worker')::uuid)<>'requested' then raise exception 'Unmatched request was not retained';end if;
  begin perform public.care_staff_decide_unallocated(current_setting('test.no_worker')::uuid,'review');raise exception 'Family staff privilege leak';exception when insufficient_privilege then null;end;
-end$;
+end$$;
 select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000004","session_id":"82000000-0000-4000-8000-000000000004","aal":"aal2"}',true);
-do $begin
+do $$begin
  if public.care_staff_decide_unallocated(current_setting('test.no_worker')::uuid,'review')<>'screening' then raise exception 'Staff review failed';end if;
  if public.care_staff_decide_unallocated(current_setting('test.no_worker')::uuid,'decline')<>'cancelled' then raise exception 'Staff decline failed';end if;
-end$;
+end$$;
 reset role;
 rollback;
