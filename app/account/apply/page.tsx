@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import {redirect} from 'next/navigation';
+import {bookingIntakeOpen} from '../../../lib/intake-state';
 import {currentAccount} from '../../../lib/auth/server';
 import {services} from '../../../lib/care.mjs';
 import {professionalCategoryState} from '../../../lib/professional.mjs';
@@ -10,7 +11,7 @@ export default async function Apply({searchParams}:{searchParams:Promise<{status
  const {status}=await searchParams;
  const {data,error}=await account.client.from('caregiver_applications').select('service_id,status,verification_expires_at,license_expires_at').order('service_id');
  const existing=new Set((data??[]).map(x=>x.service_id));const remaining=services.filter(s=>!existing.has(s.id));
- const enabled=process.env.CARE_INTAKE_ENABLED==='true';
+ const enabled=await bookingIntakeOpen(account);
  return <main className="ops-console"><section className="ops-intro"><p className="eyebrow">PROFESSIONAL ONBOARDING</p><h1>My service categories</h1><p>One account, multiple professional categories. Each is verified independently before any matching or care assignment.</p><div className="account-links"><Link href="/account/evidence">Documents & verification</Link><Link href="/account/availability">Availability</Link><Link href="/account/bookings">My offers</Link></div></section>
  {status&&<p role="status">{status==='saved'?'Service applications recorded. Submit the required documents for each pending category.':status==='invalid'?'Select at least one valid service and confirm the declaration.':status==='disabled'?'New applications are not open yet.':'Applications could not be saved. Retry or contact support.'}</p>}
  <section><h2>Your service status</h2>{error?<p role="alert">Service applications could not be loaded. Please retry.</p>:<div className="services">{services.map(s=>{const row=data?.find(x=>x.service_id===s.id),state=professionalCategoryState(row,s.id);return <article key={s.id}><h3>{s.title}</h3><span className="tag">{state.label}</span><p>{state.detail}</p>{row?.verification_expires_at&&<p>Verification expiry: {new Date(row.verification_expires_at).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'})}</p>}{row?.license_expires_at&&<p>Clinical registration expiry: {new Date(row.license_expires_at).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'})}</p>}{state.action==='documents'&&<Link href={'/account/evidence?service='+s.id}>Review documents →</Link>}{state.action==='work'&&<><Link href={'/account/bookings?service='+s.id}>View care offers →</Link><p><Link href="/account/availability">Set availability →</Link></p></>}</article>})}</div>}</section>

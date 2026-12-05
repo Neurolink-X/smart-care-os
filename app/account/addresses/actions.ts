@@ -13,7 +13,7 @@ export async function saveAddress(form:FormData){
  const {data,error}=await a.client.rpc('care_save_address',payload);
  if(error||!validAddressId(data))redirect(fail('failed'));
  revalidatePath('/account/addresses');
- if(next&&next!=='/account/apply')redirect(next);
+ if(next&&next!=='/account/apply'){const u=new URL(next,'https://local.invalid');u.searchParams.set('address',String(data));redirect(safeCareDestination(u.pathname+u.search)??'/account');}
  if(setup)redirect('/account');
  redirect('/account/addresses?status=saved');
 }

@@ -6,3 +6,5 @@ test('care continuation only accepts known internal care selections',()=>{for(co
 test('professional onboarding continuation is limited to the application route',()=>{assert.equal(safeCareDestination('/account/apply?role=super_admin'),'/account/apply');assert.equal(continuePath('/register','/account/apply'),'/register?next=%2Faccount%2Fapply');assert.equal(safeCareDestination('/account/apply/other'),null);});
 
 test('monthly recovery continues to its own request',()=>{assert.equal(careDestination({plan:'recovery-month',hours:8}),'/account/plans?plan=recovery-month&hours=8');});
+
+test('address continuation preserves validated schedule and opaque address, discards invalid or extra values',()=>{const address='74000000-0000-4000-8000-000000000001';const next=careDestination({plan:'elder-month',hours:8,address,day:'2027-01-01',hour:'9',visits:12});assert.equal(safeCareDestination(next),next);assert.ok(next.includes('address='+address));assert.ok(next.includes('visits=12'));assert.equal(safeCareDestination('/account/new-request?service=elder-care&shift=day&hours=4&day=2027-02-31&hour=99&address=invalid'),'/account/new-request?service=elder-care&shift=day&hours=4');});
