@@ -1,5 +1,13 @@
 -- Unapplied. Apply only on isolated staging after 001-010.
 begin;
+create table care_private.support_control(singleton boolean primary key default true check(singleton),enabled boolean not null default false);
+insert into care_private.support_control values(true,false);
+alter table care_private.support_control enable row level security;
+revoke all on care_private.support_control from public,anon,authenticated;
+create function care_private.support_gate() returns void language plpgsql security invoker set search_path='' as $$begin
+ if not exists(select 1 from care_private.support_control where enabled) then raise exception 'Support operations unavailable';end if;
+end$$;
+revoke all on function care_private.support_gate() from public,anon,authenticated;
 alter table public.care_feedback add column resolution_code text check(resolution_code in ('review_recorded','service_addressed','billing_reviewed','safety_reviewed','other_addressed'));
 alter table public.care_feedback add column resolved_at timestamptz;
 alter table public.care_feedback add constraint feedback_resolution_consistency check((status='resolved')=(resolved_at is not null and resolution_code is not null));
@@ -14,6 +22,7 @@ create function care_private.manage_feedback(p_id uuid,p_action text,p_reviewed 
  language plpgsql security definer set search_path='' as $$
 declare actor uuid; f public.care_feedback%rowtype; next_code text;
 begin
+ perform care_private.support_gate();
  actor:=care_private.require_staff(array['dispatcher','admin','super_admin']);
  if p_reviewed is distinct from true or p_action is null then raise exception 'Review required';end if;
  select * into f from public.care_feedback where id=p_id for update;
@@ -35,6 +44,7 @@ create function care_private.reopen_feedback(p_id uuid) returns void
  language plpgsql security definer set search_path='' as $$
 declare actor uuid; f public.care_feedback%rowtype;
 begin
+ perform care_private.support_gate();
  actor:=care_private.require_booking_actor();
  select * into f from public.care_feedback where id=p_id for update;
  if not found or f.family_id<>actor or f.kind<>'complaint' or f.status<>'resolved' then raise exception 'Complaint unavailable';end if;
@@ -58,6 +68,7 @@ create function care_private.request_refund(p_charge uuid,p_amount integer,p_rea
  language plpgsql security definer set search_path='' as $$
 declare actor uuid; charge public.care_finance_entries%rowtype; prior_refunds bigint;
 begin
+ perform care_private.support_gate();
  actor:=care_private.require_booking_actor();
  if not exists(select 1 from public.care_accounts a where a.id=actor and a.active and a.role='family') then raise exception 'Access denied';end if;
  if p_amount is null or p_amount<=0 or p_reason is null or p_reason not in ('cancelled_care','billing_error','service_issue','other') then raise exception 'Invalid request';end if;
@@ -79,6 +90,7 @@ create function care_private.manage_refund(p_id uuid,p_action text,p_reviewed bo
  language plpgsql security definer set search_path='' as $$
 declare actor uuid; f care_private.refund_requests%rowtype; target text; charge public.care_finance_entries%rowtype;
 begin
+ perform care_private.support_gate();
  if p_reviewed is distinct from true or p_action is null then raise exception 'Review required';end if;
  if p_action='withdraw' then actor:=care_private.require_booking_actor();
  elsif p_action='review' then actor:=care_private.require_staff(array['admin','super_admin']);
