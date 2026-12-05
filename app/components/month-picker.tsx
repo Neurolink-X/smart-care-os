@@ -1,0 +1,5 @@
+'use client';
+type Props={months:string[];value:string;onChange:(value:string)=>void;name?:string};
+export default function MonthPicker({months,value,onChange,name}:Props){
+ return <div className="care-month-picker"><p className="care-field-title" id={name?'account-month-label':'public-month-label'}>Start month</p><div className="care-month-grid" role="group" aria-labelledby={name?'account-month-label':'public-month-label'}>{months.map(m=>{const d=new Date(m+'T00:00:00Z');return <button type="button" key={m} aria-pressed={value===m} className="care-month-option" onClick={()=>onChange(m)}><strong>{d.toLocaleDateString('en-IN',{month:'short',timeZone:'UTC'})}</strong><small>{d.getUTCFullYear()}</small></button>})}</div>{name&&<input type="hidden" name={name} value={value}/>}<p className="note">Monthly plans start on the first day of an upcoming month. Only months within the 90-day booking window are available.</p>{months.length===0&&<p role="alert">No start month is currently available.</p>}</div>;
+}
