@@ -35,3 +35,5 @@ test('public brand and install identity agree',async({page,request})=>{
  expect(manifest.short_name).toBe('Snehva');
  expect(manifest.id).toBe('/');
 });
+
+test('homepage follows the approved reference section order without inline booking form',async({page})=>{await page.goto('/');await expect(page.getByRole('heading',{level:1})).toHaveText(/Trusted Home Care.*for Every Stage of Life/);await expect(page.getByLabel('PIN code')).toHaveCount(0);const order=await page.locator('main section[id]').evaluateAll(nodes=>nodes.map(n=>n.id));expect(order).toEqual(['services','how-care-works','monthly-care','request']);});
