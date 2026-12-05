@@ -82,8 +82,10 @@ test('night plan preserves its correct service and shift',async({page})=>{
  await page.locator('.care-plan-option').filter({hasText:'Night senior assistance'}).getByRole('link',{name:'Explore plan'}).click();
  await expect(page).toHaveURL(/\/find-care\?plan=elder-night$/);
  await expect(page.getByRole('combobox',{name:'Care service',exact:true})).toHaveValue('elder-care');
- await page.getByRole('button',{name:'Choose schedule'}).click();await expect(page.getByLabel('Preferred shift')).toHaveValue('night');
  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeLessThanOrEqual(2);
+ await page.getByRole('button',{name:'Choose schedule'}).click();await expect(page.getByLabel('Preferred shift')).toHaveValue('night');
+ await expect(page.getByRole('heading',{name:'Daily visit schedule'})).toBeFocused();
+ await expect(page.locator('.care-stepper [aria-current="step"]')).toContainText('Schedule');
 });
 test('invalid public selection safely defaults to general care preview',async({page})=>{
  await page.goto('/find-care?service=invalid&plan=unknown');
