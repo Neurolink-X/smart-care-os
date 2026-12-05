@@ -52,4 +52,50 @@ do $$begin
  if not exists(select 1 from public.care_requests where id='30000000-0000-4000-8000-000000000001' and status='cancelled') then raise exception 'Withdrawal failed';end if;
  if (select count(*) from public.care_audit_events where actor_id='10000000-0000-4000-8000-000000000001' and event_type='account_review')<>3 then raise exception 'Staff audit missing';end if;
 end$$;
+
+-- New command centre: all five services, terminal records, exact identifiers and role boundaries.
+insert into public.care_requests(family_id,service_id,postal_code,shift,guardian_consent,status,idempotency_key,non_emergency)
+select '10000000-0000-4000-8000-000000000003',s,'208001','day',true,'requested',gen_random_uuid(),true
+from unnest(array['baby-care','home-nursing','recovery-care','physiotherapy']) as s;
+do $$begin
+ if has_function_privilege('anon','public.care_order_directory(text,text,uuid,integer)','EXECUTE') or has_function_privilege('anon','public.care_people_directory(text,text,uuid,integer)','EXECUTE') or has_function_privilege('anon','public.care_command_counts()','EXECUTE') then raise exception 'Anonymous command access';end if;
+end$$;
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","session_id":"20000000-0000-4000-8000-000000000001","aal":"aal2"}',true);
+do $$begin
+ if (select count(*) from public.care_order_directory(null,null,null,0))<>5 then raise exception 'Missing service orders';end if;
+ if (select count(*) from public.care_order_directory('cancelled','elder-care','30000000-0000-4000-8000-000000000001',0))<>1 then raise exception 'Terminal reference search failed';end if;
+ if exists(select 1 from public.care_order_directory('requested','elder-care',null,0)) then raise exception 'Service/status filter failed';end if;
+ if (select count(*) from public.care_people_directory('family','approved','10000000-0000-4000-8000-000000000003',0))<>1 then raise exception 'Account reference filter failed';end if;
+ if (select sum(total) from public.care_command_counts() where kind='role')<>3 or (select sum(total) from public.care_command_counts() where kind='service')<>5 then raise exception 'Aggregate mismatch';end if;
+end$$;
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000002","session_id":"20000000-0000-4000-8000-000000000002","aal":"aal2"}',true);
+do $$begin
+ if (select count(*) from public.care_order_directory(null,'baby-care',null,0))<>1 then raise exception 'Dispatcher service search failed';end if;
+ begin perform public.care_people_directory(null,null,null,0);raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
+ begin perform public.care_command_counts();raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
+end$$;
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000003","session_id":"20000000-0000-4000-8000-000000000003","aal":"aal1"}',true);
+do $$begin
+ begin perform public.care_order_directory(null,null,null,0);raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
+end$$;
+reset role;
+
+-- Exercise multi-service onboarding with the actual restricted client role.
+insert into auth.users(id,email_confirmed_at) values ('51000000-0000-4000-8000-000000000001',now());
+insert into public.care_accounts(id,role,active,approval_status) values ('51000000-0000-4000-8000-000000000001','caregiver',true,'approved');
+update public.care_intake_control set enabled=true;
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"51000000-0000-4000-8000-000000000001","aal":"aal1"}',true);
+insert into public.caregiver_applications(caregiver_id,service_id)
+ select '51000000-0000-4000-8000-000000000001',s from unnest(array['baby-care','elder-care','home-nursing','recovery-care','physiotherapy']) as s
+ on conflict(caregiver_id,service_id) do nothing;
+insert into public.caregiver_applications(caregiver_id,service_id) values ('51000000-0000-4000-8000-000000000001','baby-care')
+ on conflict(caregiver_id,service_id) do nothing;
+do $$begin
+ if (select count(*) from public.caregiver_applications where status='pending')<>5 then raise exception 'Multi-service onboarding failed';end if;
+ begin update public.caregiver_applications set status='approved' where service_id='baby-care';raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
+ begin insert into public.caregiver_applications(caregiver_id,service_id) values ('10000000-0000-4000-8000-000000000003','baby-care');raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
+end$$;
+reset role;
 rollback;
