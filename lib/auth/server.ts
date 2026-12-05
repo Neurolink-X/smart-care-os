@@ -1,4 +1,5 @@
 import 'server-only';
+import {cache} from 'react';
 import {createServerClient} from '@supabase/ssr';
 import {cookies} from 'next/headers';
 import {isTransientAuth} from '../resilience.mjs';
@@ -13,7 +14,7 @@ export async function careClient(){
     setAll:(items)=>{try{items.forEach(({name,value,options})=>store.set(name,value,options));}catch{/* Server Components cannot write cookies; proxy refreshes. */}}
   }});
 }
-export async function currentAccount(){
+export const currentAccount=cache(async function currentAccount(){
   const client=await careClient();
   if(!client)return null;
   const {data:{user},error}=await client.auth.getUser();
@@ -23,4 +24,4 @@ export async function currentAccount(){
   if(profileError){await recordIncident('account_lookup_failed','database');throw new Error('Account temporarily unavailable');}
   if(!profile?.active)return null;
   return {client,user,profile};
-}
+});

@@ -49,3 +49,5 @@ Monitoring extension: local circuit breaker, independent monitoring schema, MFA-
 Auth upgrade: branded email templates, verification and resend codes, password recovery, public account access requests, super-admin approval and staff TOTP challenge. SQL draft 009 is unapplied; SMTP, dedicated database, initial staff MFA enrollment and authenticated tests remain required. See docs/auth-release.md.
 
 SEO and monthly care extension: canonical metadata, public sitemap, private route noindex, static service navigation, monthly quote/renewal workflow and monitoring readiness. See docs/seo-subscriptions.md. Draft 010 and monitoring schema are unapplied; feature gates default off.
+
+Workspace and PWA update: role-scoped sidebar, isolated staff queue tabs, monthly plan cards, system/light/dark theme, local app logo, browser install detection, public offline fallback and request-scoped account lookup. Fixed draft 010 delimiter; database execution remains pending. See docs/platform-audit.md.

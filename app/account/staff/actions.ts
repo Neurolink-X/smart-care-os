@@ -23,5 +23,5 @@ export async function reserveShift(f:FormData){
  const v=reservationInput({request:f.get('request'),start:f.get('start')+'+05:30',end:f.get('end')+'+05:30'});
  if(!v)redirect(root+'?status=invalid');
  const {data,error}=await a.client.rpc('care_reserve_shift',{p_request:v.request,p_start:v.start,p_end:v.end});
- redirect(root+'?status='+(error?'failed':data?'reserved':'unavailable'));
+ redirect(root+'?section=bookings&status='+(error?'failed':data?'reserved':'unavailable'));
 }
