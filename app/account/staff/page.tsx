@@ -21,10 +21,11 @@ export default async function Staff({searchParams}:{searchParams:Promise<{status
  if(mfaError||mfa?.currentLevel!=='aal2')return <main><Link href="/account">← Account</Link><section><h1>Additional verification required</h1><p>Staff operations require a verified MFA session. Staff MFA enrollment must be configured before use.</p></section></main>;
  const active=selectedQueue(a.profile.role,section);
  const review=active==='verification',dispatch=active==='bookings',support=active==='support';
- const bookingQuery=a.client.from('care_requests').select('id,service_id,status,shift,created_at,planned_start,planned_end,requested_start,requested_end,care_need,monthly_cycle_id').in('status',['requested','screening','awaiting_confirmation','confirmed','in_progress','incident_review']);
+ const bookingQuery=a.client.from('care_requests').select('id,service_id,status,shift,created_at,planned_start,planned_end,requested_start,requested_end,care_need,monthly_cycle_id');
+ if(!target)bookingQuery.in('status',['requested','screening','awaiting_confirmation','confirmed','in_progress','incident_review']);
  const [applications,requests,feedback]=await Promise.all([
   review?a.client.from('caregiver_applications').select('caregiver_id,service_id,status,created_at').in('status',['pending','under_review']).order('created_at').limit(50):null,
-  dispatch&&(!request||target)?(target?bookingQuery.eq('id',target):bookingQuery).order('created_at').limit(50):null,
+  dispatch&&(!request||target)?(target?bookingQuery.eq('id',target):bookingQuery).order('created_at',{ascending:false}).order('id').limit(50):null,
   support?a.client.from('care_feedback').select('id,kind,category,status,created_at').in('status',['submitted','reviewing']).order('created_at').limit(50):null
  ]);
  const details=await staffOrderDetails(a,dispatch?(requests?.data??[]).map(r=>r.id):[]);

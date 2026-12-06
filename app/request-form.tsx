@@ -1,13 +1,13 @@
 'use client';
-import Link from 'next/link';
 import {useRef,useState} from 'react';
-import {careDestination,continuePath} from '../lib/care-continuation.mjs';
+import {careDestination} from '../lib/care-continuation.mjs';
 import {services} from '../lib/care.mjs';
 import {carePlans} from '../lib/plans.mjs';
 import {careNeeds,needLabels,dailyPreference,monthlyPreference} from '../lib/booking-preferences.mjs';
 import {monthlyBudgets,formatMonthlyBudget} from '../lib/monthly-pricing.mjs';
 import MonthPicker from './components/month-picker';
-type Props={initialService:string;initialShift:'day'|'night';monthlyPlan?:string;initialHours?:number;today:string;tomorrow:string;lastDay:string;months:string[];accountsAvailable:boolean;registrationAvailable:boolean;bookingsOpen:boolean;nonCustomer:boolean;signedIn:boolean};
+import BookingAccount from './components/booking-account';
+type Props={initialService:string;initialShift:'day'|'night';monthlyPlan?:string;initialHours?:number;today:string;tomorrow:string;lastDay:string;months:string[];accountsAvailable:boolean;registrationAvailable:boolean;recoveryAvailable:boolean;bookingsOpen:boolean;nonCustomer:boolean;signedIn:boolean};
 const monthlyServices=['baby-care','elder-care','recovery-care'];
 export default function RequestForm(p:Props){
  const [step,setStep]=useState(1),[monthly,setMonthly]=useState(!!p.monthlyPlan),[service,setService]=useState(p.initialService),[shift,setShift]=useState(p.initialShift),[hours,setHours]=useState(String(p.initialHours??(p.monthlyPlan?4:2))),[day,setDay]=useState(p.tomorrow),[month,setMonth]=useState(p.months[0]??''),[hour,setHour]=useState(p.initialShift==='night'&&!p.monthlyPlan?'20':'9'),[visits,setVisits]=useState('24'),[need,setNeed]=useState('general');
@@ -23,7 +23,6 @@ export default function RequestForm(p:Props){
  function changeFrequency(value:boolean){if(value===monthly)return;setMonthly(value);setHours(value?'4':'2');if(value){setShift('day');setHour('9');if(!monthlyServices.includes(service)){setService('elder-care');setNeed('general');}}}
  function changeService(value:string){setService(value);setNeed('general');if(monthly&&!monthlyServices.includes(value))changeFrequency(false);}
  function changeShift(value:'day'|'night'){setShift(value);setHour(value==='night'?'20':'9');}
- if(!available)return <div className="care-wizard"><h2>{p.nonCustomer?'Customer account required':'Care requests temporarily unavailable'}</h2><p role="status">{p.nonCustomer?'Sign in with a customer account to request care.':'Online care requests are currently closed. You cannot submit a booking yet.'}</p><Link className="primary" href="/help">Contact care support →</Link></div>;
  return <div className="care-wizard">
  <ol className="care-stepper" aria-label="Care request progress">{['Care','Schedule',available?'Review & continue':'Review'].map((label,i)=><li key={label} aria-current={step===i+1?'step':undefined} data-complete={step>i+1}><span>{step>i+1?'✓':i+1}</span><strong>{label}</strong></li>)}</ol>
  {!available&&<p className="care-preview-status" role="status">{p.nonCustomer?'Your current workspace is for professionals or staff. Customer requests require a customer account.':'Bookings are not open yet. You can preview your care preferences; no request or payment will be sent.'}</p>}
@@ -39,7 +38,8 @@ export default function RequestForm(p:Props){
  {!valid&&<p role="alert">Choose a valid future schedule.</p>}
  <div className="wizard-actions"><button type="button" className="secondary-action" onClick={()=>changeStep(1)}>Back</button><button type="button" className="primary" disabled={!valid} onClick={()=>changeStep(3)}>Review selection →</button></div></>:<>
  <dl className="wizard-review"><div><dt>Care</dt><dd>{chosen?.title}</dd></div><div><dt>Plan</dt><dd>{mode}</dd></div><div><dt>{monthly?'Start month':'Visit date'}</dt><dd>{new Date((monthly?month:day)+'T00:00:00Z').toLocaleDateString('en-IN',monthly?{month:'long',year:'numeric',timeZone:'UTC'}:{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}</dd></div><div><dt>Schedule</dt><dd>{time} IST · {hours} hours{monthly?' × '+visits+' visits':''}</dd></div>{budget&&<div><dt>Estimated budget</dt><dd>{formatMonthlyBudget(budget.rupees)}</dd></div>}</dl>
- {available?<><label>What help is needed? (optional)<select value={need} onChange={e=>setNeed(e.target.value)}><option value="general">Discuss with care team</option>{(careNeeds[service as keyof typeof careNeeds]??[]).map(n=><option key={n} value={n}>{needLabels[n as keyof typeof needLabels]}</option>)}</select></label><p className="note">{p.signedIn?'Next, select or add your service address and adult contact number.':'Sign in to securely add your address and phone. Your care and schedule choices will carry forward.'} This is not a confirmed booking.</p>{valid&&destination&&<Link className="primary" href={p.signedIn?destination:continuePath('/login',destination)} prefetch={false}>{p.signedIn?'Continue to address':'Sign in & continue'} →</Link>}{!p.signedIn&&p.registrationAvailable&&valid&&destination&&<Link className="wizard-register" href={continuePath('/register',destination)} prefetch={false}>New customer? Create account</Link>}</>:<p className="note">Preview only. Address and phone are collected securely after account and request access opens. No request has been sent.</p>}
+ {available&&<label>What help is needed? (optional)<select value={need} onChange={e=>setNeed(e.target.value)}><option value="general">Discuss with care team</option>{(careNeeds[service as keyof typeof careNeeds]??[]).map(n=><option key={n} value={n}>{needLabels[n as keyof typeof needLabels]}</option>)}</select></label>}
+ <BookingAccount destination={destination} valid={valid} available={available} signedIn={p.signedIn} nonCustomer={p.nonCustomer} registrationAvailable={p.registrationAvailable} recoveryAvailable={p.recoveryAvailable}/>
  <button type="button" className="secondary-action" onClick={()=>changeStep(2)}>Edit schedule</button></>}
  </div></div>;
 }

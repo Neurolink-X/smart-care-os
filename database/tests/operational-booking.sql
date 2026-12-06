@@ -137,6 +137,7 @@ select set_config('test.auto_start',(current_setting('test.start')::timestamptz+
 insert into public.care_availability(caregiver_id,postal_code,starts_at,ends_at)
 select id,'208001',current_setting('test.auto_start')::timestamptz,current_setting('test.auto_start')::timestamptz+interval '2 hours'
 from public.care_accounts where id in ('81000000-0000-4000-8000-000000000002','81000000-0000-4000-8000-000000000007');
+select set_config('test.staff_before',(select count(*)::text from public.care_notifications where owner_id='81000000-0000-4000-8000-000000000004' and kind='staff_new_request'),true);
 update care_private.auto_dispatch_control set enabled=true;
 set role authenticated;
 select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000001","session_id":"82000000-0000-4000-8000-000000000001","aal":"aal1"}',true);
@@ -150,9 +151,18 @@ do $$begin
  if current_setting('test.auto_offer',true) is null or current_setting('test.auto_offer')='' then raise exception 'Automatic offer missing';end if;
  if (select status from public.care_requests where id=current_setting('test.auto_req')::uuid)<>'awaiting_confirmation' then raise exception 'Automatic request status mismatch';end if;
  if not exists(select 1 from public.care_notifications where owner_id=current_setting('test.auto_worker')::uuid and kind='worker_offer') then raise exception 'Automatic worker notification missing';end if;
- if not exists(select 1 from public.care_notifications where owner_id='81000000-0000-4000-8000-000000000004' and kind='staff_new_request') then raise exception 'Super admin notification missing';end if;
+ if (select count(*) from public.care_notifications where owner_id='81000000-0000-4000-8000-000000000004' and kind='staff_new_request')<>current_setting('test.staff_before')::int+1 then raise exception 'Super admin notification missing or duplicated for new request';end if;
 end$$;
 set role authenticated;
+select set_config('request.jwt.claims',jsonb_build_object('sub',current_setting('test.auto_worker'),'session_id',case when current_setting('test.auto_worker')='81000000-0000-4000-8000-000000000002' then '82000000-0000-4000-8000-000000000002' else '82000000-0000-4000-8000-000000000007' end,'aal','aal1')::text,true);
+do $begin
+ if not exists(select 1 from public.care_priced_offers() where id=current_setting('test.auto_offer')::uuid and amount_paise=20000 and starts_at=current_setting('test.auto_start')::timestamptz and scope_summary like 'Mobility assistance%') then raise exception 'Automatic worker offer details missing or incorrect';end if;
+ if not exists(select 1 from public.care_offer_contacts(array[current_setting('test.auto_offer')::uuid]) where postal_code='208001' and locality is not null and phone is null and line1 is null) then raise exception 'Automatic worker contact scope incorrect';end if;
+end$;
+select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000004","session_id":"82000000-0000-4000-8000-000000000004","aal":"aal2"}',true);
+do $begin
+ if not exists(select 1 from public.care_staff_order_details(array[current_setting('test.auto_req')::uuid]) where request_id=current_setting('test.auto_req')::uuid and caregiver_id=current_setting('test.auto_worker')::uuid and phone='9876543210' and line1 is not null and quote_paise=20000 and starts_at=current_setting('test.auto_start')::timestamptz) then raise exception 'Super admin exact order details missing or incorrect';end if;
+end$;
 select set_config('request.jwt.claims',jsonb_build_object('sub',current_setting('test.auto_worker'),'session_id',case when current_setting('test.auto_worker')='81000000-0000-4000-8000-000000000002' then '82000000-0000-4000-8000-000000000002' else '82000000-0000-4000-8000-000000000007' end,'aal','aal1')::text,true);
 select public.care_respond_offer(current_setting('test.auto_offer')::uuid,'decline');
 reset role;

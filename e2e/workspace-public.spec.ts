@@ -1,12 +1,11 @@
-import {test,expect,type Page} from '@playwright/test';
-async function closedIntake(page:Page){if(process.env.CARE_E2E_OPEN==='true')return false;await expect(page.getByRole('heading',{name:'Care requests temporarily unavailable'})).toBeVisible();await expect(page.getByRole('button',{name:'Choose schedule'})).toHaveCount(0);return true;}
+import {test,expect} from '@playwright/test';
 test('monthly cards appear on relevant pages',async({page})=>{await page.goto('/');await expect(page.getByRole('link',{name:'View monthly plan'})).toHaveCount(2);await page.goto('/services/baby-care');await expect(page.getByRole('link',{name:'View monthly plan'})).toHaveCount(1);await page.goto('/services/home-nursing');await expect(page.getByRole('link',{name:'View monthly plan'})).toHaveCount(0);});
 test('theme preference persists across reload and navigation',async({page})=>{await page.goto('/');await page.getByLabel('Appearance').selectOption('dark');await expect(page.locator('html')).toHaveAttribute('data-theme','dark');await page.goto('/plans');await expect(page.locator('html')).toHaveAttribute('data-theme','dark');await page.getByLabel('Appearance').selectOption('light');await expect(page.locator('html')).toHaveAttribute('data-theme','light');});
 test('public pages avoid horizontal overflow',async({page})=>{for(const path of ['/','/plans','/services/baby-care','/login']){await page.goto(path);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();}});
 test('installed standalone display hides app install prompt',async({page})=>{await page.addInitScript(()=>{Object.defineProperty(navigator,'standalone',{value:true,configurable:true});});await page.goto('/');await page.evaluate(()=>window.dispatchEvent(new Event('appinstalled')));await expect(page.getByRole('button',{name:'Download app'})).toHaveCount(0);});
 
-test('service preview preselects correct care and guardian requirement',async({page})=>{await page.goto('/services/baby-care');await page.getByRole('link',{name:'Explore this care option'}).click();if(await closedIntake(page))return;await expect(page.getByRole('combobox',{name:'Care service',exact:true})).toHaveValue('baby-care');await expect(page.getByRole('button',{name:'Choose schedule'})).toBeVisible();await page.getByRole('combobox',{name:'Care service',exact:true}).selectOption('elder-care');await expect(page.getByLabel('I am the parent/legal guardian or have their approval.')).toHaveCount(0);});
-test('care discovery has five service cards and FAQ opens',async({page})=>{await page.goto('/');await expect(page.locator('.care-service-grid .care-service-card')).toHaveCount(5);await page.getByText('How much does care cost?',{exact:true}).click();await expect(page.getByText('A quote depends on the service, location, hours and care requirements.',{exact:false})).toBeVisible();await page.locator('.care-service-card').filter({hasText:'Home nursing'}).click();await expect(page).toHaveURL(/services\/home-nursing/);await page.getByRole('link',{name:'Explore this care option'}).click();if(await closedIntake(page))return;await expect(page.getByRole('combobox',{name:'Care service',exact:true})).toHaveValue('home-nursing');});
+test('service preview preselects correct care and guardian requirement',async({page})=>{await page.goto('/services/baby-care');await page.getByRole('link',{name:'Explore this care option'}).click();await expect(page.getByRole('combobox',{name:'Care service',exact:true})).toHaveValue('baby-care');await expect(page.getByRole('button',{name:'Choose schedule'})).toBeVisible();await page.getByRole('combobox',{name:'Care service',exact:true}).selectOption('elder-care');await expect(page.getByLabel('I am the parent/legal guardian or have their approval.')).toHaveCount(0);});
+test('care discovery has five service cards and FAQ opens',async({page})=>{await page.goto('/');await expect(page.locator('.care-service-grid .care-service-card')).toHaveCount(5);await page.getByText('How much does care cost?',{exact:true}).click();await expect(page.getByText('A quote depends on the service, location, hours and care requirements.',{exact:false})).toBeVisible();await page.locator('.care-service-card').filter({hasText:'Home nursing'}).click();await expect(page).toHaveURL(/services\/home-nursing/);await page.getByRole('link',{name:'Explore this care option'}).click();await expect(page.getByRole('combobox',{name:'Care service',exact:true})).toHaveValue('home-nursing');});
 
 test('mobile menu closes on selection and Escape',async({page,isMobile})=>{test.skip(!isMobile,'Mobile disclosure test');await page.goto('/');await page.getByRole('button',{name:'Open menu'}).click();await expect(page.getByRole('navigation',{name:'Mobile menu'})).toBeVisible();await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'Open menu'})).toHaveAttribute('aria-expanded','false');await page.getByRole('button',{name:'Open menu'}).click();await page.getByRole('navigation',{name:'Mobile menu'}).getByRole('link',{name:'Explore services'}).click();await expect(page.getByRole('navigation',{name:'Mobile menu'})).toBeHidden();await expect(page).toHaveURL(/\/services$/);});
 
@@ -23,7 +22,7 @@ test('find care opens its own functional route',async({page})=>{
  await page.goto('/');
  await page.getByRole('link',{name:'Find the right care'}).click();
  await expect(page).toHaveURL(/\/find-care$/);
- if(await closedIntake(page))return;await expect(page.getByRole('combobox',{name:'Care service',exact:true})).toBeVisible();
+ await expect(page.getByRole('combobox',{name:'Care service',exact:true})).toBeVisible();
  await expect(page.getByLabel('PIN code')).toHaveCount(0);
 });
 test('public brand and install identity agree',async({page,request})=>{
@@ -76,13 +75,13 @@ test('daily and monthly tabs navigate to a new page from the top',async({page})=
  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeLessThanOrEqual(2);
  await page.getByRole('link',{name:'View monthly plan'}).first().click();
  await expect(page).toHaveURL(/\/find-care\?plan=baby-month$/);
- if(await closedIntake(page))return;await expect(page.getByRole('combobox',{name:'Care service',exact:true})).toHaveValue('baby-care');
+ await expect(page.getByRole('combobox',{name:'Care service',exact:true})).toHaveValue('baby-care');
 });
 test('night plan preserves its correct service and shift',async({page})=>{
  await page.goto('/plans/daily');
  await page.locator('.care-plan-option').filter({hasText:'Night senior assistance'}).getByRole('link',{name:'Explore plan'}).click();
  await expect(page).toHaveURL(/\/find-care\?plan=elder-night$/);
- if(await closedIntake(page))return;await expect(page.getByRole('combobox',{name:'Care service',exact:true})).toHaveValue('elder-care');
+ await expect(page.getByRole('combobox',{name:'Care service',exact:true})).toHaveValue('elder-care');
  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeLessThanOrEqual(2);
  await page.getByRole('button',{name:'Choose schedule'}).click();await expect(page.getByLabel('Preferred shift')).toHaveValue('night');
  await expect(page.getByRole('heading',{name:'Daily visit schedule'})).toBeFocused();
@@ -90,7 +89,7 @@ test('night plan preserves its correct service and shift',async({page})=>{
 });
 test('invalid public selection safely defaults to general care preview',async({page})=>{
  await page.goto('/find-care?service=invalid&plan=unknown');
- if(await closedIntake(page))return;await expect(page.getByRole('combobox',{name:'Care service',exact:true})).toHaveValue('elder-care');
+ await expect(page.getByRole('combobox',{name:'Care service',exact:true})).toHaveValue('elder-care');
  await page.getByRole('button',{name:'Choose schedule'}).click();await expect(page.getByLabel('Preferred shift')).toHaveValue('day');
 });
 
@@ -115,7 +114,7 @@ test('integrated Daykin wordmark and bright palette stay visible across public p
 
 test('public navigation stays in the same document and worker photos resolve',async({page})=>{await page.goto('/');await page.evaluate(()=>{document.documentElement.dataset.navigationProbe='same-document'});await page.locator('footer').getByRole('link',{name:'Caregiver opportunities'}).click();await expect(page).toHaveURL(/\/caregivers$/);await expect(page.locator('html')).toHaveAttribute('data-navigation-probe','same-document');const images=page.locator('main img.care-photo');await expect(images).toHaveCount(6);for(const img of await images.all()){await img.scrollIntoViewIfNeeded();await expect.poll(()=>img.evaluate((x:HTMLImageElement)=>x.complete&&x.naturalWidth>0)).toBeTruthy();}});
 
-test('affordable monthly budgets and care continuation remain consistent',async({page})=>{await page.goto('/plans/monthly');await expect(page.getByRole('heading',{level:1})).toHaveText('Monthly care plans');await expect(page.getByText('₹5,999',{exact:true})).toBeVisible();await expect(page.getByText('₹6,999',{exact:true})).toBeVisible();await expect(page.getByText('2 hours/day · 24 visits')).toHaveCount(2);await expect(page.getByText('Indicative daytime budget',{exact:false})).toBeVisible();await page.getByRole('link',{name:'View monthly plan'}).first().click();await expect(page).toHaveURL(/plan=baby-month/);if(await closedIntake(page))return;await page.getByRole('button',{name:'Choose schedule'}).click();await expect(page.getByLabel('Hours per visit')).toBeVisible();});
+test('affordable monthly budgets and care continuation remain consistent',async({page})=>{await page.goto('/plans/monthly');await expect(page.getByRole('heading',{level:1})).toHaveText('Monthly care plans');await expect(page.getByText('₹5,999',{exact:true})).toBeVisible();await expect(page.getByText('₹6,999',{exact:true})).toBeVisible();await expect(page.getByText('2 hours/day · 24 visits')).toHaveCount(2);await expect(page.getByText('Indicative daytime budget',{exact:false})).toBeVisible();await page.getByRole('link',{name:'View monthly plan'}).first().click();await expect(page).toHaveURL(/plan=baby-month/);await page.getByRole('button',{name:'Choose schedule'}).click();await expect(page.getByLabel('Hours per visit')).toBeVisible();});
 test('icon-only menu and branded manifest keep accessible identity',async({page,request,isMobile})=>{await page.goto('/');if(isMobile){const button=page.getByRole('button',{name:'Open menu'});await expect(button).toBeVisible();await expect(button).toHaveText('');await expect(button.locator('svg')).toBeVisible();}const manifest=await (await request.get('/manifest.webmanifest')).json();expect(manifest.icons.every((x:{src:string})=>x.src==='/daykin-app-icon-v2.svg')).toBe(true);const icon=await request.get('/daykin-app-icon-v2.svg');expect(icon.ok()).toBe(true);expect(await icon.text()).toContain('<title>Daykin</title>');await expect(page.locator('.care-hero-integrated .care-hero-art img')).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();});
 
 // The mobile hero should preserve the entire photo, not crop people to a narrow column.
