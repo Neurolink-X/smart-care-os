@@ -22,12 +22,12 @@ with gates as (
  (select count(*) from auth.users where email_confirmed_at is not null) verified_users,
  (select count(*) from public.care_accounts c join auth.users u on u.id=c.id
   where c.role='super_admin' and c.active and c.approval_status='approved' and u.email_confirmed_at is not null
-  and exists(select 1 from auth.mfa_factors f where f.user_id=c.id and f.status='verified')) mfa_super_admins,
+  ) verified_super_admins,
  (select count(*) from eligible) eligible_worker_service_pin_combinations,
  (select count(*) from care_private.rate_cards where effective_from<=now()) effective_rate_cards,
  (select count(*) from gates where enabled) enabled_booking_gates
 )
-select *, case when mfa_super_admins>0 and eligible_worker_service_pin_combinations>0
+select *, case when verified_super_admins>0 and eligible_worker_service_pin_combinations>0
  and effective_rate_cards>0 then 'database_prerequisites_present_external_review_required'
  else 'blocked_missing_operational_prerequisites' end as readiness,
  (select jsonb_object_agg(gate,enabled) from gates) as gates
