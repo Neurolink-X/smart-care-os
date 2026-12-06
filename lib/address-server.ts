@@ -1,6 +1,6 @@
 import 'server-only';
 import {currentAccount} from './auth/server';
-import {selectedAddress} from './service-address.mjs';
+import {selectedAddress,addressPayload,validAddressId} from './service-address.mjs';
 export type ServiceAddress={id:string;label:string;contact_name:string;phone:string;line1:string;locality:string;landmark:string;city:string;state:string;postal_code:string};
 type Account=NonNullable<Awaited<ReturnType<typeof currentAccount>>>;
 export async function ownAddresses(a:Account){
@@ -33,4 +33,18 @@ export async function staffPlanContacts(a:Account,ids:string[]){
  if(r.error)error=true;else for(const x of (r.data??[]) as (ContactFields&{plan_id:string})[])byId.set(x.plan_id,x);
  }
  return {byId,error};
+}
+
+// Resolve an existing owned address or save the inline contact fields via the existing private RPC.
+export async function bookingFormAddress(a:Account,form:FormData){
+ const id=form.get('addressId');
+ if(id!=='new')return bookingAddress(a,id);
+ const p=addressPayload(Object.fromEntries(form));
+ if(!p)return null;
+ const r=await ownAddresses(a);if(r.error)return null;
+ const match=r.addresses.find(x=>x.label===p.p_label&&x.contact_name===p.p_name&&x.phone===p.p_phone&&x.line1===p.p_line1&&x.locality===p.p_locality&&(x.landmark??'')===p.p_landmark&&x.city===p.p_city&&x.state===p.p_state&&x.postal_code===p.p_pin);
+ if(match)return match;
+ const saved=await a.client.rpc('care_save_address',p);
+ if(saved.error||!validAddressId(saved.data))return null;
+ return bookingAddress(a,saved.data);
 }

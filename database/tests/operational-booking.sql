@@ -127,4 +127,64 @@ do $$begin
  if (select status from public.care_requests where id=current_setting('test.retry')::uuid)<>'screening' then raise exception 'Declined request not returned to screening';end if;
  if (select count(*) from public.care_assignments where caregiver_id='81000000-0000-4000-8000-000000000002' and status in ('reserved','confirmed','in_progress'))<>1 then raise exception 'Active assignment count mismatch';end if;
 end$$;
+-- Automatic intake and decline/reassignment use the same real database tables and RPCs.
+insert into auth.users(id,email_confirmed_at) values('81000000-0000-4000-8000-000000000007',now());
+insert into auth.sessions(id,user_id) values('82000000-0000-4000-8000-000000000007','81000000-0000-4000-8000-000000000007');
+insert into public.care_accounts(id,role,active,approval_status) values('81000000-0000-4000-8000-000000000007','caregiver',true,'approved');
+insert into public.caregiver_applications(caregiver_id,service_id,status,identity_verified,background_verified,safeguarding_verified,credential_verified,references_verified,documents_reviewed,verification_expires_at,reviewer_id,reviewed_at)
+values('81000000-0000-4000-8000-000000000007','elder-care','approved',true,true,true,true,true,true,now()+interval '30 days','81000000-0000-4000-8000-000000000006',now());
+select set_config('test.auto_start',(current_setting('test.start')::timestamptz+interval '2 days')::text,true);
+insert into public.care_availability(caregiver_id,postal_code,starts_at,ends_at)
+select id,'208001',current_setting('test.auto_start')::timestamptz,current_setting('test.auto_start')::timestamptz+interval '2 hours'
+from public.care_accounts where id in ('81000000-0000-4000-8000-000000000002','81000000-0000-4000-8000-000000000007');
+select set_config('test.staff_before',(select count(*)::text from public.care_notifications where owner_id='81000000-0000-4000-8000-000000000004' and kind='staff_new_request'),true);
+update care_private.auto_dispatch_control set enabled=true;
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000001","session_id":"82000000-0000-4000-8000-000000000001","aal":"aal1"}',true);
+insert into public.care_requests(family_id,service_id,postal_code,shift,guardian_consent,non_emergency,idempotency_key,address_id,requested_start,requested_end,care_need)
+values(auth.uid(),'elder-care','208001','day',false,true,'83000000-0000-4000-8000-000000000007',current_setting('test.addr')::uuid,current_setting('test.auto_start')::timestamptz,current_setting('test.auto_start')::timestamptz+interval '2 hours','mobility');
+select set_config('test.auto_req',(select id::text from public.care_requests where idempotency_key='83000000-0000-4000-8000-000000000007'),true);
+reset role;
+select set_config('test.auto_offer',(select id::text from public.care_booking_offers where request_id=current_setting('test.auto_req')::uuid),true);
+select set_config('test.auto_worker',(select caregiver_id::text from public.care_booking_offers where id=current_setting('test.auto_offer')::uuid),true);
+do $$begin
+ if current_setting('test.auto_offer',true) is null or current_setting('test.auto_offer')='' then raise exception 'Automatic offer missing';end if;
+ if (select status from public.care_requests where id=current_setting('test.auto_req')::uuid)<>'awaiting_confirmation' then raise exception 'Automatic request status mismatch';end if;
+ if not exists(select 1 from public.care_notifications where owner_id=current_setting('test.auto_worker')::uuid and kind='worker_offer') then raise exception 'Automatic worker notification missing';end if;
+ if (select count(*) from public.care_notifications where owner_id='81000000-0000-4000-8000-000000000004' and kind='staff_new_request')<>current_setting('test.staff_before')::int+1 then raise exception 'Super admin notification missing or duplicated for new request';end if;
+end$$;
+set role authenticated;
+select set_config('request.jwt.claims',jsonb_build_object('sub',current_setting('test.auto_worker'),'session_id',case when current_setting('test.auto_worker')='81000000-0000-4000-8000-000000000002' then '82000000-0000-4000-8000-000000000002' else '82000000-0000-4000-8000-000000000007' end,'aal','aal1')::text,true);
+do $$begin
+ if not exists(select 1 from public.care_priced_offers() where id=current_setting('test.auto_offer')::uuid and amount_paise=20000 and starts_at=current_setting('test.auto_start')::timestamptz and scope_summary like 'Mobility assistance%') then raise exception 'Automatic worker offer details missing or incorrect';end if;
+ if not exists(select 1 from public.care_offer_contacts(array[current_setting('test.auto_offer')::uuid]) where postal_code='208001' and locality is not null and phone is null and line1 is null) then raise exception 'Automatic worker contact scope incorrect';end if;
+end$$;
+select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000004","session_id":"82000000-0000-4000-8000-000000000004","aal":"aal2"}',true);
+do $$begin
+ if not exists(select 1 from public.care_staff_order_details(array[current_setting('test.auto_req')::uuid]) where request_id=current_setting('test.auto_req')::uuid and caregiver_id=current_setting('test.auto_worker')::uuid and phone='9876543210' and line1 is not null and quote_paise=20000 and starts_at=current_setting('test.auto_start')::timestamptz) then raise exception 'Super admin exact order details missing or incorrect';end if;
+end$$;
+select set_config('request.jwt.claims',jsonb_build_object('sub',current_setting('test.auto_worker'),'session_id',case when current_setting('test.auto_worker')='81000000-0000-4000-8000-000000000002' then '82000000-0000-4000-8000-000000000002' else '82000000-0000-4000-8000-000000000007' end,'aal','aal1')::text,true);
+select public.care_respond_offer(current_setting('test.auto_offer')::uuid,'decline');
+reset role;
+do $$begin
+ if (select count(*) from public.care_assignments where request_id=current_setting('test.auto_req')::uuid and status='reserved')<>1 then raise exception 'Reassignment missing or duplicate';end if;
+ if not exists(select 1 from public.care_booking_offers where request_id=current_setting('test.auto_req')::uuid and caregiver_id<>current_setting('test.auto_worker')::uuid and status='offered') then raise exception 'Offer was not routed to another worker';end if;
+ if (select status from public.care_requests where id=current_setting('test.auto_req')::uuid)<>'awaiting_confirmation' then raise exception 'Reassignment status mismatch';end if;
+end$$;
+-- Unallocated requests remain actionable even if no worker matches.
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000001","session_id":"82000000-0000-4000-8000-000000000001","aal":"aal1"}',true);
+insert into public.care_requests(family_id,service_id,postal_code,shift,guardian_consent,non_emergency,idempotency_key,address_id,requested_start,requested_end,care_need)
+values(auth.uid(),'elder-care','208001','day',false,true,'83000000-0000-4000-8000-000000000008',current_setting('test.addr')::uuid,current_setting('test.auto_start')::timestamptz+interval '3 days',current_setting('test.auto_start')::timestamptz+interval '3 days 2 hours','mobility');
+select set_config('test.no_worker',(select id::text from public.care_requests where idempotency_key='83000000-0000-4000-8000-000000000008'),true);
+do $$begin
+ if (select status from public.care_requests where id=current_setting('test.no_worker')::uuid)<>'requested' then raise exception 'Unmatched request was not retained';end if;
+ begin perform public.care_staff_decide_unallocated(current_setting('test.no_worker')::uuid,'review');raise exception 'Family staff privilege leak';exception when insufficient_privilege then null;end;
+end$$;
+select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000004","session_id":"82000000-0000-4000-8000-000000000004","aal":"aal2"}',true);
+do $$begin
+ if public.care_staff_decide_unallocated(current_setting('test.no_worker')::uuid,'review')<>'screening' then raise exception 'Staff review failed';end if;
+ if public.care_staff_decide_unallocated(current_setting('test.no_worker')::uuid,'decline')<>'cancelled' then raise exception 'Staff decline failed';end if;
+end$$;
+reset role;
 rollback;
