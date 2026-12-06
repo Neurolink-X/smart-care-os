@@ -35,14 +35,14 @@ insert into public.caregiver_applications(caregiver_id,service_id) values(auth.u
 insert into public.care_availability(caregiver_id,postal_code,starts_at,ends_at)
 values(auth.uid(),'208002',current_setting('test.start')::timestamptz+interval '1 day',current_setting('test.start')::timestamptz+interval '1 day 2 hours');
 select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000001","session_id":"82000000-0000-4000-8000-000000000001","aal":"aal1"}',true);
-do $begin
+do $$begin
  begin insert into public.care_requests(family_id,service_id,postal_code,shift,guardian_consent,non_emergency,idempotency_key,address_id,requested_start,requested_end,care_need)
  values(auth.uid(),'elder-care','208001','day',false,true,gen_random_uuid(),current_setting('test.addr')::uuid,current_setting('test.start')::timestamptz,current_setting('test.start')::timestamptz+interval '2 hours','mobility');raise exception 'Onboarding opened customer intake';
  exception when insufficient_privilege then null;end;
  begin insert into public.care_availability(caregiver_id,postal_code,starts_at,ends_at)
  values(auth.uid(),'208002',current_setting('test.start')::timestamptz,current_setting('test.start')::timestamptz+interval '2 hours');raise exception 'Family wrote caregiver availability';
  exception when insufficient_privilege then null;end;
-end$;
+end$$;
 reset role;
 update public.care_intake_control set onboarding_enabled=false;
 update public.care_intake_control set enabled=true;
