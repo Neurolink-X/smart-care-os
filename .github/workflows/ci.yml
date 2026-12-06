@@ -122,7 +122,13 @@ jobs:
           setting("auth.email.template.recovery", "content_path", '"./supabase/recovery.html"')
           p.write_text(s)
           PY
-          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor
+          # Avoid conflicts with the default Supabase local ports on shared CI hosts.
+          # All components are isolated in this disposable project.
+          if ! supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor; then
+            supabase stop --no-backup || true
+            sleep 5
+            supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor
+          fi
           supabase status -o env > "$work/local.env"
           set -a
           source "$work/local.env"
