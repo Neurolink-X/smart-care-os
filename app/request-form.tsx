@@ -7,7 +7,7 @@ import {careNeeds,needLabels,dailyPreference,monthlyPreference} from '../lib/boo
 import {monthlyBudgets,formatMonthlyBudget} from '../lib/monthly-pricing.mjs';
 import MonthPicker from './components/month-picker';
 import BookingAccount from './components/booking-account';
-type Props={initialService:string;initialShift:'day'|'night';monthlyPlan?:string;initialHours?:number;today:string;tomorrow:string;lastDay:string;months:string[];accountsAvailable:boolean;registrationAvailable:boolean;recoveryAvailable:boolean;bookingsOpen:boolean;nonCustomer:boolean;signedIn:boolean};
+type Props={initialService:string;initialShift:'day'|'night';monthlyPlan?:string;initialHours?:number;today:string;tomorrow:string;lastDay:string;months:string[];accountsAvailable:boolean;registrationAvailable:boolean;googleAvailable?:boolean;recoveryAvailable:boolean;bookingsOpen:boolean;nonCustomer:boolean;signedIn:boolean};
 const monthlyServices=['baby-care','elder-care','recovery-care'];
 export default function RequestForm(p:Props){
  const [step,setStep]=useState(1),[monthly,setMonthly]=useState(!!p.monthlyPlan),[service,setService]=useState(p.initialService),[shift,setShift]=useState(p.initialShift),[hours,setHours]=useState(String(p.initialHours??(p.monthlyPlan?4:2))),[day,setDay]=useState(p.tomorrow),[month,setMonth]=useState(p.months[0]??''),[hour,setHour]=useState(p.initialShift==='night'&&!p.monthlyPlan?'20':'9'),[visits,setVisits]=useState('24'),[need,setNeed]=useState('general');
@@ -39,7 +39,7 @@ export default function RequestForm(p:Props){
  <div className="wizard-actions"><button type="button" className="secondary-action" onClick={()=>changeStep(1)}>Back</button><button type="button" className="primary" disabled={!valid} onClick={()=>changeStep(3)}>Review selection →</button></div></>:<>
  <dl className="wizard-review"><div><dt>Care</dt><dd>{chosen?.title}</dd></div><div><dt>Plan</dt><dd>{mode}</dd></div><div><dt>{monthly?'Start month':'Visit date'}</dt><dd>{new Date((monthly?month:day)+'T00:00:00Z').toLocaleDateString('en-IN',monthly?{month:'long',year:'numeric',timeZone:'UTC'}:{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}</dd></div><div><dt>Schedule</dt><dd>{time} IST · {hours} hours{monthly?' × '+visits+' visits':''}</dd></div>{budget&&<div><dt>Estimated budget</dt><dd>{formatMonthlyBudget(budget.rupees)}</dd></div>}</dl>
  {available&&<label>What help is needed? (optional)<select value={need} onChange={e=>setNeed(e.target.value)}><option value="general">Discuss with care team</option>{(careNeeds[service as keyof typeof careNeeds]??[]).map(n=><option key={n} value={n}>{needLabels[n as keyof typeof needLabels]}</option>)}</select></label>}
- <BookingAccount destination={destination} valid={valid} available={available} bookingsOpen={p.bookingsOpen} signedIn={p.signedIn} nonCustomer={p.nonCustomer} registrationAvailable={p.registrationAvailable} recoveryAvailable={p.recoveryAvailable}/>
+ <BookingAccount destination={destination} valid={valid} available={available} bookingsOpen={p.bookingsOpen} signedIn={p.signedIn} nonCustomer={p.nonCustomer} registrationAvailable={p.registrationAvailable} googleAvailable={p.googleAvailable} recoveryAvailable={p.recoveryAvailable}/>
  <button type="button" className="secondary-action" onClick={()=>changeStep(2)}>Edit schedule</button></>}
  </div></div>;
 }
