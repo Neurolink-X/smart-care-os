@@ -39,3 +39,6 @@ Apply the reviewed `099-auto-dispatch.sql` draft before enabling its private con
 
 ## Zero additional infrastructure policy
 No paid Supabase branch, hosted staging project, paid runner, external testing API or persistent test deployment is required for mandatory CI. Use local Mailpit for future OTP delivery tests; external SMTP delivery remains a separate launch check. The local API test provisions synthetic pre-confirmed users, so it does not prove email delivery or every authenticated UI journey. No real credentials or production data enter CI.
+
+## Free authenticated browser and email suite
+The mandatory local-auth-booking job provisions a disposable local stack with genuine Auth, TOTP and local Mailpit, runs authenticated API tests, then synthetic browser sessions for all six roles plus a second family using Playwright against the loopback-only development server. Branded signup OTP delivery is tested locally; external SMTP and production accounts are not tested. No service-role key is exposed to the browser. CI success, not source presence, determines whether these tests passed.
