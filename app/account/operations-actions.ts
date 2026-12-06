@@ -4,6 +4,7 @@ import {currentAccount} from '../../lib/auth/server';
 import {bookingIntakeOpen} from '../../lib/intake-state';
 import {bookingFormAddress} from '../../lib/address-server';
 import {careDestination} from '../../lib/care-continuation.mjs';
+import {sameMonthlyRequest} from '../../lib/booking-retry.mjs';
 import {monthlyPreference} from '../../lib/booking-preferences.mjs';
 import {carePlans,availabilityPayload,planPayload,feedbackPayload} from '../../lib/plans.mjs';
 async function authorize(role:string,path:string){
@@ -26,8 +27,10 @@ export async function requestPlan(form:FormData){
  if(!address)redirect(next?.startsWith('/account/plans?')?next+'&status=address':'/account/plans?status=address');
  const v=planPayload({planId:form.get('planId'),postalCode:address.postal_code,guardianConsent:form.get('guardianConsent')==='on',nonEmergency:form.get('nonEmergency')==='on'});
  if(!v||!carePlans.some(p=>p.id===v.planId&&p.frequency==='monthly'))redirect('/account/plans?status=invalid');
- const {error}=await a.client.from('care_plan_requests').insert({family_id:a.user.id,plan_id:v.planId,postal_code:v.postalCode,address_id:address.id,guardian_consent:v.guardianConsent,non_emergency:true,requested_month:pref.month,requested_hour:pref.hour,requested_minutes:pref.minutes,requested_days:pref.days,care_need:pref.need});
- redirect(error?(next?.startsWith('/account/plans?')?next+'&status=failed':'/account/plans?status=failed'):'/account/plans?status=saved');
+ const row={family_id:a.user.id,plan_id:v.planId,postal_code:v.postalCode,address_id:address.id,guardian_consent:v.guardianConsent,non_emergency:true,requested_month:pref.month,requested_hour:pref.hour,requested_minutes:pref.minutes,requested_days:pref.days,care_need:pref.need};
+ let failed=false;try{const r=await a.client.from('care_plan_requests').insert(row);failed=!!r.error;}catch{failed=true;}
+ if(failed){let existing=null;try{const r=await a.client.from('care_plan_requests').select('plan_id,postal_code,address_id,guardian_consent,requested_month,requested_hour,requested_minutes,requested_days,care_need').eq('family_id',a.user.id).eq('plan_id',row.plan_id).eq('postal_code',row.postal_code).in('status',['requested','quoted']).maybeSingle();existing=r.data;}catch{}if(!sameMonthlyRequest(existing,row)){const retryPath=careDestination({plan:v.planId,hours:form.get('hours'),day:form.get('month'),hour:form.get('hour'),visits:form.get('days'),address:address.id,need:form.get('need')});redirect(retryPath?retryPath+'&status=failed':'/account/plans?status=failed');}}
+ redirect('/account/plans?status=saved');
 }
 export async function submitFeedback(form:FormData){
  const a=await authorize('family','/account/feedback');

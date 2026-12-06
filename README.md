@@ -132,3 +132,6 @@ Monthly cards include service-specific non-clinical scope, suitable family use c
 
 ### Shared quality and release framework
 See [Daykin testing framework](docs/testing-framework.md) for feature contracts, real roles, mandatory transactional booking integration and authenticated synthetic staging. Public closed-mode browser success does not establish operational readiness. CI Release gate aggregates required code and database results; external branch/deployment enforcement and protected staging setup must be verified separately.
+
+### Scalability
+See [capacity and reliability](docs/scalability.md). A bounded public HTTP load smoke is mandatory CI; full authenticated 10k capacity remains unverified.
