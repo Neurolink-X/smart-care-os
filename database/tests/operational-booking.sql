@@ -33,7 +33,7 @@ set role authenticated;
 select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000002","session_id":"82000000-0000-4000-8000-000000000002","aal":"aal1"}',true);
 insert into public.caregiver_applications(caregiver_id,service_id) values(auth.uid(),'baby-care');
 insert into public.care_availability(caregiver_id,postal_code,starts_at,ends_at)
-values(auth.uid(),'208002',current_setting('test.start')::timestamptz,current_setting('test.start')::timestamptz+interval '2 hours');
+values(auth.uid(),'208002',current_setting('test.start')::timestamptz+interval '1 day',current_setting('test.start')::timestamptz+interval '1 day 2 hours');
 select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000001","session_id":"82000000-0000-4000-8000-000000000001","aal":"aal1"}',true);
 do $begin
  begin insert into public.care_requests(family_id,service_id,postal_code,shift,guardian_consent,non_emergency,idempotency_key,address_id,requested_start,requested_end,care_need)
