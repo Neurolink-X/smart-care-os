@@ -4,8 +4,9 @@ import {useRef,useState} from 'react';
 import {continuePath,safeCareDestination} from '../../lib/care-continuation.mjs';
 import {login} from '../login/actions';
 import {register} from '../register/actions';
+import GoogleAccount from './google-account';
 import PendingSubmit from './pending-submit';
-type Props={destination:string|null;valid:boolean;available:boolean;bookingsOpen:boolean;signedIn:boolean;nonCustomer:boolean;registrationAvailable:boolean;recoveryAvailable:boolean};
+type Props={destination:string|null;valid:boolean;available:boolean;bookingsOpen:boolean;signedIn:boolean;nonCustomer:boolean;registrationAvailable:boolean;googleAvailable?:boolean;recoveryAvailable:boolean};
 export default function BookingAccount(p:Props){
  const dialog=useRef<HTMLDialogElement>(null),trigger=useRef<HTMLButtonElement>(null);
  const [mode,setMode]=useState<'login'|'register'|null>(null);
@@ -28,6 +29,7 @@ export default function BookingAccount(p:Props){
  {mode&&<div className="booking-auth-content">
  <div className="booking-auth-heading"><h2 id="booking-auth-title">{mode==='login'?'Sign in to continue':'Create customer account'}</h2><button className="booking-auth-close" type="button" aria-label="Close account dialog" onClick={()=>dialog.current?.close()}>×</button></div>
  <p className="note">Your care selection is retained. {mode==='register'?'Email verification and account approval are required.':'After sign-in, continue to your service address.'}</p>
+ <GoogleAccount next={next} enabled={!!p.googleAvailable}/>
  <form className="form booking-auth-form" key={mode} action={mode==='login'?login:register}>
  <input type="hidden" name="next" value={next}/>
  <label>Email<input type="email" name="email" autoComplete="email" required maxLength={254} autoFocus/></label>
