@@ -1,5 +1,6 @@
 'use server';
 import {redirect} from 'next/navigation';
+import {cookies} from 'next/headers';
 import {careClient} from '../../lib/auth/server';
 import {safeCareDestination,continuePath} from '../../lib/care-continuation.mjs';
 import {emailInput} from '../../lib/auth/input.mjs';
@@ -22,8 +23,10 @@ export async function googleLogin(f:FormData){
  const next=safeCareDestination(f.get('next'));
  if(process.env.CARE_GOOGLE_AUTH_ENABLED!=='true'||process.env.CARE_REGISTRATION_ENABLED!=='true')redirect(continuePath('/login',next,'google_unavailable'));
  const c=await careClient();if(!c)redirect(continuePath('/login',next,'google_unavailable'));
- const callback=new URL(continuePath('/auth/google/callback',next),'https://smart-care-os.vercel.app');
+ const callback=new URL('/auth/google/callback','https://smart-care-os.vercel.app');
+ const jar=await cookies();
+ jar.set('daykin-google-next',next??'',{httpOnly:true,secure:true,sameSite:'lax',path:'/',maxAge:600});
  const {data,error}=await c.auth.signInWithOAuth({provider:'google',options:{redirectTo:callback.href,skipBrowserRedirect:true}});
- if(error||!data.url)redirect(continuePath('/login',next,'google_unavailable'));
+ if(error||!data.url){jar.delete('daykin-google-next');redirect(continuePath('/login',next,'google_unavailable'));}
  redirect(data.url);
 }
