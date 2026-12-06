@@ -20,3 +20,6 @@ References: https://supabase.com/docs/guides/auth/auth-mfa/totp ; https://supaba
 
 ## Pre-launch professional onboarding
 Draft 100 separates worker applications and availability from the customer intake switch. After exact-candidate tests pass and the migration is installed, set CARE_PROFESSIONAL_ONBOARDING_ENABLED=true and the dedicated onboarding_enabled column true. Keep customer intake, booking and dispatch disabled until the launch preflight passes. The initial staff owner must be created in Auth using a confirmed identity; existing MFA, role and document review requirements remain in force.
+
+## Current login policy (supersedes earlier MFA requirements)
+The owner requested password-only staff sign-in and minimum eight-character passwords. Migration 101 retains approved roles, verified email, active session and operation controls, but no longer requires AAL2. This reduces protection against stolen passwords; longer unique passwords are strongly recommended for staff. Before public signup, set Supabase Auth minimum password length to 8, configure verified custom SMTP (Brevo Free: 300 sends/day, initial Supabase custom SMTP limit 30/hour), verify real external email delivery, and only then enable registration. The built-in 2/hour limit cannot be raised without custom delivery. No SMTP credentials are stored in source control.
