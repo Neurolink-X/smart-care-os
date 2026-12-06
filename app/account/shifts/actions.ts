@@ -6,7 +6,6 @@ const root='/account/shifts?status=';
 async function access(staff:boolean){
  const a=await currentAccount();if(!a||!(staff?['dispatcher','admin','super_admin']:['family','caregiver']).includes(a.profile.role))redirect('/account');
  if(process.env.CARE_ATTENDANCE_ENABLED!=='true')redirect(root+'disabled');
- if(staff){const {data,error}=await a.client.auth.mfa.getAuthenticatorAssuranceLevel();if(error||data?.currentLevel!=='aal2')redirect('/auth/mfa');}
  return a;
 }
 export async function attestShift(f:FormData){
