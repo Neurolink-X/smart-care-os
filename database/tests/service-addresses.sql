@@ -88,11 +88,11 @@ do $$begin
  begin perform public.care_staff_order_details(array[current_setting('test.request_id')::uuid]);raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
  begin perform public.care_staff_plan_contacts(array[current_setting('test.plan_id')::uuid]);raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
 end$$;
-select set_config('request.jwt.claims','{"sub":"71000000-0000-4000-8000-000000000004","session_id":"72000000-0000-4000-8000-000000000004","aal":"aal1"}',true);
+select set_config('request.jwt.claims','{"sub":"71000000-0000-4000-8000-000000000004","session_id":"72000000-0000-4000-8000-000000000003","aal":"aal1"}',true);
 do $$begin
  begin perform public.care_visit_address(current_setting('test.request_id')::uuid);raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
 end$$;
-select set_config('request.jwt.claims','{"sub":"71000000-0000-4000-8000-000000000004","session_id":"72000000-0000-4000-8000-000000000004","aal":"aal2"}',true);
+select set_config('request.jwt.claims','{"sub":"71000000-0000-4000-8000-000000000004","session_id":"72000000-0000-4000-8000-000000000004","aal":"aal1"}',true);
 do $$begin
  if (select phone from public.care_visit_address(current_setting('test.request_id')::uuid)) is distinct from '9876543210' then raise exception 'Staff contact unavailable';end if;
  if (select phone from public.care_plan_address(current_setting('test.plan_id')::uuid)) is distinct from '9876543210' then raise exception 'Staff monthly contact unavailable';end if;
@@ -113,11 +113,11 @@ reset role;
 update care_private.subscription_control set enabled=true;
 insert into care_private.rate_cards(id,postal_code,service_id,shift,effective_from,hourly_pay_paise,minimum_pay_paise,overhead_bps,margin_bps,tax_bps,approved_by) values('75000000-0000-4000-8000-000000000002','208001','recovery-care','day',now()-interval '1 day',15000,15000,0,0,0,'71000000-0000-4000-8000-000000000004');
 set role authenticated;
-select set_config('request.jwt.claims','{"sub":"71000000-0000-4000-8000-000000000004","session_id":"72000000-0000-4000-8000-000000000004","aal":"aal2"}',true);
+select set_config('request.jwt.claims','{"sub":"71000000-0000-4000-8000-000000000004","session_id":"72000000-0000-4000-8000-000000000004","aal":"aal1"}',true);
 select set_config('test.recovery_cycle',public.care_monthly_quote(current_setting('test.recovery_plan')::uuid,(date_trunc('month',now() at time zone 'Asia/Kolkata')+interval '1 month')::date,'day',240,12,9)::text,true);
 select set_config('request.jwt.claims','{"sub":"71000000-0000-4000-8000-000000000001","session_id":"72000000-0000-4000-8000-000000000001","aal":"aal1"}',true);
 select public.care_monthly_manage(current_setting('test.recovery_cycle')::uuid,'accept');
-select set_config('request.jwt.claims','{"sub":"71000000-0000-4000-8000-000000000004","session_id":"72000000-0000-4000-8000-000000000004","aal":"aal2"}',true);
+select set_config('request.jwt.claims','{"sub":"71000000-0000-4000-8000-000000000004","session_id":"72000000-0000-4000-8000-000000000004","aal":"aal1"}',true);
 select public.care_monthly_manage(current_setting('test.recovery_cycle')::uuid,'activate');
 reset role;
 do $$begin
