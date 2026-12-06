@@ -87,6 +87,9 @@ jobs:
           work="$(mktemp -d)"
           cd "$work"
           supabase init
+          # TOTP is opt-in in a fresh local Supabase config.
+          sed -i '/^\[auth.mfa.totp\]/,/^\[/ s/^enroll_enabled = false/enroll_enabled = true/' supabase/config.toml
+          sed -i '/^\[auth.mfa.totp\]/,/^\[/ s/^verify_enabled = false/verify_enabled = true/' supabase/config.toml
           trap 'cd "$work"; supabase stop --no-backup >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
           supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor
           supabase status -o env > "$work/local.env"
