@@ -31,8 +31,8 @@ export default function BookingAccount(p:Props){
  <form className="form booking-auth-form" key={mode} action={mode==='login'?login:register}>
  <input type="hidden" name="next" value={next}/>
  <label>Email<input type="email" name="email" autoComplete="email" required maxLength={254} autoFocus/></label>
- <label>Password<input type="password" name="password" autoComplete={mode==='login'?'current-password':'new-password'} minLength={mode==='register'?12:undefined} maxLength={mode==='register'?72:128} required/></label>
- {mode==='register'&&<><label>Confirm password<input type="password" name="confirmation" autoComplete="new-password" minLength={12} maxLength={72} required/></label><label className="check"><input type="checkbox" name="adult" required/>I am at least 18 years old.</label></>}
+ <label>Password<input type="password" name="password" autoComplete={mode==='login'?'current-password':'new-password'} minLength={mode==='register'?8:undefined} maxLength={mode==='register'?72:128} required/></label>
+ {mode==='register'&&<><p className="note">Minimum 8 characters.</p><label>Confirm password<input type="password" name="confirmation" autoComplete="new-password" minLength={8} maxLength={72} required/></label><label className="check"><input type="checkbox" name="adult" required/>I am at least 18 years old.</label></>}
  <PendingSubmit label={mode==='login'?'Sign in':'Create customer account'} pendingLabel={mode==='login'?'Signing in…':'Creating account…'}/>
  </form>
  <div className="booking-auth-links">{mode==='login'?<>{p.registrationAvailable&&<button type="button" onClick={()=>setMode('register')}>New customer? Create account</button>}{p.recoveryAvailable&&<Link href={continuePath('/forgot-password',next)} prefetch={false}>Forgot password?</Link>}</>:<button type="button" onClick={()=>setMode('login')}>Already registered? Sign in</button>}{p.registrationAvailable&&<Link href={continuePath('/auth/verify',next)} prefetch={false}>Have an email verification code?</Link>}</div>
