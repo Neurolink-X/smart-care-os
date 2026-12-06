@@ -138,3 +138,5 @@ See [capacity and reliability](docs/scalability.md). A bounded public HTTP load 
 
 ## Free-only testing infrastructure
 Mandatory authenticated booking API integration uses a disposable local Supabase Docker stack on standard public GitHub Actions runners. No paid branch or persistent hosted staging is required. All schema drafts, real Auth login and MFA, automatic worker and Super Admin inbox delivery, RLS privacy, acceptance, confirmation and cancellation are checked. Synthetic pre-confirmed accounts do not prove email delivery. Production booking gates remain separate from test configuration; no production data or keys are used.
+
+Free CI now also runs a local authenticated Playwright booking lifecycle and genuine Mailpit signup OTP verification. Production sender verification, staffing and commercial hosting eligibility remain distinct. See docs/production-activation.md for the free-only launch policy. Do not claim the suite passed until the exact commit's CI is green.
