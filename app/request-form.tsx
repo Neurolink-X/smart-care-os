@@ -12,7 +12,7 @@ const monthlyServices=['baby-care','elder-care','recovery-care'];
 export default function RequestForm(p:Props){
  const [step,setStep]=useState(1),[monthly,setMonthly]=useState(!!p.monthlyPlan),[service,setService]=useState(p.initialService),[shift,setShift]=useState(p.initialShift),[hours,setHours]=useState(String(p.initialHours??(p.monthlyPlan?4:2))),[day,setDay]=useState(p.tomorrow),[month,setMonth]=useState(p.months[0]??''),[hour,setHour]=useState(p.initialShift==='night'&&!p.monthlyPlan?'20':'9'),[visits,setVisits]=useState('24'),[need,setNeed]=useState('general');
  const heading=useRef<HTMLHeadingElement>(null);
- const available=p.accountsAvailable&&p.bookingsOpen&&!p.nonCustomer;
+ const available=p.accountsAvailable&&!p.nonCustomer;
  const plan=monthly?carePlans.find(x=>x.frequency==='monthly'&&x.serviceId===service):null,chosen=services.find(s=>s.id===service);
  const destination=careDestination({service,shift,plan:plan?.id,hours,day:monthly?month:day,hour,visits,need});
  const budget=plan&&visits==='24'?monthlyBudgets(plan.id).find(t=>t.hours===Number(hours)):null;
@@ -25,7 +25,7 @@ export default function RequestForm(p:Props){
  function changeShift(value:'day'|'night'){setShift(value);setHour(value==='night'?'20':'9');}
  return <div className="care-wizard">
  <ol className="care-stepper" aria-label="Care request progress">{['Care','Schedule',available?'Review & continue':'Review'].map((label,i)=><li key={label} aria-current={step===i+1?'step':undefined} data-complete={step>i+1}><span>{step>i+1?'✓':i+1}</span><strong>{label}</strong></li>)}</ol>
- {!available&&<p className="care-preview-status" role="status">{p.nonCustomer?'Your current workspace is for professionals or staff. Customer requests require a customer account.':'Bookings are not open yet. You can preview your care preferences; no request or payment will be sent.'}</p>}
+ {(!p.bookingsOpen||!available)&&<p className="care-preview-status" role="status">{p.nonCustomer?'Your current workspace is for professionals or staff. Customer requests require a customer account.':'Bookings are not open yet. You can prepare your account and care details. No request or payment will be sent.'}</p>}
  <div className="form public-care-form wizard-panel" aria-label={'Step '+step+' of 3'}>
  <h2 ref={heading} tabIndex={-1} className="wizard-heading">{step===1?'Choose your care':step===2?monthly?'Monthly schedule':'Daily visit schedule':'Review your selection'}</h2>
  {step===1?<><label>Care service<select value={service} onChange={e=>changeService(e.target.value)}>{services.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</select></label>{chosen&&<p className="note">{chosen.description}</p>}
@@ -39,7 +39,7 @@ export default function RequestForm(p:Props){
  <div className="wizard-actions"><button type="button" className="secondary-action" onClick={()=>changeStep(1)}>Back</button><button type="button" className="primary" disabled={!valid} onClick={()=>changeStep(3)}>Review selection →</button></div></>:<>
  <dl className="wizard-review"><div><dt>Care</dt><dd>{chosen?.title}</dd></div><div><dt>Plan</dt><dd>{mode}</dd></div><div><dt>{monthly?'Start month':'Visit date'}</dt><dd>{new Date((monthly?month:day)+'T00:00:00Z').toLocaleDateString('en-IN',monthly?{month:'long',year:'numeric',timeZone:'UTC'}:{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}</dd></div><div><dt>Schedule</dt><dd>{time} IST · {hours} hours{monthly?' × '+visits+' visits':''}</dd></div>{budget&&<div><dt>Estimated budget</dt><dd>{formatMonthlyBudget(budget.rupees)}</dd></div>}</dl>
  {available&&<label>What help is needed? (optional)<select value={need} onChange={e=>setNeed(e.target.value)}><option value="general">Discuss with care team</option>{(careNeeds[service as keyof typeof careNeeds]??[]).map(n=><option key={n} value={n}>{needLabels[n as keyof typeof needLabels]}</option>)}</select></label>}
- <BookingAccount destination={destination} valid={valid} available={available} signedIn={p.signedIn} nonCustomer={p.nonCustomer} registrationAvailable={p.registrationAvailable} recoveryAvailable={p.recoveryAvailable}/>
+ <BookingAccount destination={destination} valid={valid} available={available} bookingsOpen={p.bookingsOpen} signedIn={p.signedIn} nonCustomer={p.nonCustomer} registrationAvailable={p.registrationAvailable} recoveryAvailable={p.recoveryAvailable}/>
  <button type="button" className="secondary-action" onClick={()=>changeStep(2)}>Edit schedule</button></>}
  </div></div>;
 }
