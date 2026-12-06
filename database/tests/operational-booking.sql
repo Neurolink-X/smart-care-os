@@ -155,14 +155,14 @@ do $$begin
 end$$;
 set role authenticated;
 select set_config('request.jwt.claims',jsonb_build_object('sub',current_setting('test.auto_worker'),'session_id',case when current_setting('test.auto_worker')='81000000-0000-4000-8000-000000000002' then '82000000-0000-4000-8000-000000000002' else '82000000-0000-4000-8000-000000000007' end,'aal','aal1')::text,true);
-do $begin
+do $$begin
  if not exists(select 1 from public.care_priced_offers() where id=current_setting('test.auto_offer')::uuid and amount_paise=20000 and starts_at=current_setting('test.auto_start')::timestamptz and scope_summary like 'Mobility assistance%') then raise exception 'Automatic worker offer details missing or incorrect';end if;
  if not exists(select 1 from public.care_offer_contacts(array[current_setting('test.auto_offer')::uuid]) where postal_code='208001' and locality is not null and phone is null and line1 is null) then raise exception 'Automatic worker contact scope incorrect';end if;
-end$;
+end$$;
 select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000004","session_id":"82000000-0000-4000-8000-000000000004","aal":"aal2"}',true);
-do $begin
+do $$begin
  if not exists(select 1 from public.care_staff_order_details(array[current_setting('test.auto_req')::uuid]) where request_id=current_setting('test.auto_req')::uuid and caregiver_id=current_setting('test.auto_worker')::uuid and phone='9876543210' and line1 is not null and quote_paise=20000 and starts_at=current_setting('test.auto_start')::timestamptz) then raise exception 'Super admin exact order details missing or incorrect';end if;
-end$;
+end$$;
 select set_config('request.jwt.claims',jsonb_build_object('sub',current_setting('test.auto_worker'),'session_id',case when current_setting('test.auto_worker')='81000000-0000-4000-8000-000000000002' then '82000000-0000-4000-8000-000000000002' else '82000000-0000-4000-8000-000000000007' end,'aal','aal1')::text,true);
 select public.care_respond_offer(current_setting('test.auto_offer')::uuid,'decline');
 reset role;
