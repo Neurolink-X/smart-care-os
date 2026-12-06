@@ -67,16 +67,94 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f database/tests/governance-lifecycle.sql
           psql -X -v ON_ERROR_STOP=1 -f database/tests/service-addresses.sql
           psql -X -v ON_ERROR_STOP=1 -f database/tests/operational-booking.sql
+  local-auth-booking:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: supabase/setup-cli@v3
+        with:
+          version: '2.122.1'
+      - run: npm install --no-audit --no-fund
+      - name: Isolated real Auth and booking integration (no hosted project)
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_WORKSPACE"
+          work="$(mktemp -d)"
+          cd "$work"
+          supabase init
+          # TOTP is opt-in in a fresh local Supabase config.
+          sed -i '/^\[auth.mfa.totp\]/,/^\[/ s/^enroll_enabled = false/enroll_enabled = true/' supabase/config.toml
+          sed -i '/^\[auth.mfa.totp\]/,/^\[/ s/^verify_enabled = false/verify_enabled = true/' supabase/config.toml
+          trap 'cd "$work"; supabase stop --no-backup >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+          cp "$repo/auth/email-templates/confirmation.html" supabase/confirmation.html
+          cp "$repo/auth/email-templates/recovery.html" supabase/recovery.html
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("supabase/config.toml")
+          s = p.read_text()
+          def setting(section, key, value):
+              global s
+              pat = rf"(?ms)(^\[{re.escape(section)}\]\s*\n)(.*?)(?=^\[|\Z)"
+              m = re.search(pat, s)
+              if not m:
+                  s += f"\n[{section}]\n{key} = {value}\n"
+                  return
+              body = m.group(2)
+              line = rf"(?m)^\s*{re.escape(key)}\s*=.*$"
+              if re.search(line, body):
+                  body = re.sub(line, f"{key} = {value}", body, count=1)
+              else:
+                  body = f"{key} = {value}\n" + body
+              s = s[:m.start(2)] + body + s[m.end(2):]
+          setting("auth", "site_url", '"http://127.0.0.1:3116"')
+          setting("auth", "additional_redirect_urls", '["http://127.0.0.1:3116/auth/verify", "http://127.0.0.1:3116/auth/reset"]')
+          setting("auth.email", "enable_confirmations", "true")
+          setting("auth.email", "otp_length", "6")
+          setting("auth.mfa.totp", "enroll_enabled", "true")
+          setting("auth.mfa.totp", "verify_enabled", "true")
+          setting("auth.email.template.confirmation", "subject", '"Daykin verification"')
+          setting("auth.email.template.confirmation", "content_path", '"./supabase/confirmation.html"')
+          setting("auth.email.template.recovery", "subject", '"Daykin recovery"')
+          setting("auth.email.template.recovery", "content_path", '"./supabase/recovery.html"')
+          p.write_text(s)
+          PY
+          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor
+          supabase status -o env > "$work/local.env"
+          set -a
+          source "$work/local.env"
+          set +a
+          test "$API_URL" = "http://127.0.0.1:54321"
+          export LOCAL_API_URL="$API_URL" LOCAL_DB_URL="$DB_URL"
+          export LOCAL_ANON_KEY="$ANON_KEY" LOCAL_SERVICE_KEY="$SERVICE_ROLE_KEY"
+          export DAYKIN_DISPOSABLE_LOCAL=true
+          cd "$repo"
+          for file in database/drafts/*.sql; do
+            psql -X -v ON_ERROR_STOP=1 "$LOCAL_DB_URL" -f "$file"
+          done
+          psql -X -v ON_ERROR_STOP=1 "$LOCAL_DB_URL" -c "NOTIFY pgrst, 'reload schema';"
+          sleep 3
+          node scripts/test-local-auth-booking.mjs
+          npx playwright install --with-deps chromium
+          node scripts/test-local-browser-booking.mjs
+          cd "$work"
   release-gate:
     name: Release gate
     if: ${{ always() }}
-    needs: [checks, database-schema]
+    needs: [checks, database-schema, local-auth-booking]
     runs-on: ubuntu-latest
     steps:
       - name: Require all mandatory test jobs
         env:
           APP: ${{ needs.checks.result }}
           DB: ${{ needs.database-schema.result }}
+          AUTH: ${{ needs.local-auth-booking.result }}
         run: |
           test "$APP" = success
           test "$DB" = success
+          test "$AUTH" = success

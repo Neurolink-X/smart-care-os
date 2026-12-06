@@ -1,7 +1,7 @@
 'use server';
 import {redirect} from 'next/navigation';
 import {currentAccount} from '../../lib/auth/server';
-import {bookingIntakeOpen} from '../../lib/intake-state';
+import {bookingIntakeOpen,professionalOnboardingOpen} from '../../lib/intake-state';
 import {bookingFormAddress} from '../../lib/address-server';
 import {careDestination} from '../../lib/care-continuation.mjs';
 import {sameMonthlyRequest} from '../../lib/booking-retry.mjs';
@@ -10,7 +10,7 @@ import {carePlans,availabilityPayload,planPayload,feedbackPayload} from '../../l
 async function authorize(role:string,path:string){
  const a=await currentAccount();
  if(!a||a.profile.role!==role)redirect('/account');
- if(!await bookingIntakeOpen(a))redirect(path+'?status=disabled');
+ if(!await (role==='caregiver'&&path==='/account/availability'?professionalOnboardingOpen(a):bookingIntakeOpen(a)))redirect(path+'?status=disabled');
  return a;
 }
 export async function addAvailability(form:FormData){

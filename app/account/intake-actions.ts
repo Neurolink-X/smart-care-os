@@ -1,7 +1,7 @@
 'use server';
 import {redirect} from 'next/navigation';
 import {currentAccount} from '../../lib/auth/server';
-import {bookingIntakeOpen} from '../../lib/intake-state';
+import {bookingIntakeOpen,professionalOnboardingOpen} from '../../lib/intake-state';
 import {bookingFormAddress} from '../../lib/address-server';
 import {careDestination} from '../../lib/care-continuation.mjs';
 import {dailyPreference} from '../../lib/booking-preferences.mjs';
@@ -37,7 +37,7 @@ export async function submitCareRequest(form:FormData){
 export async function submitCareApplication(form:FormData){
   const account=await currentAccount();
   if(!account||account.profile.role!=='caregiver')redirect('/account');
-  if(!await bookingIntakeOpen(account))redirect('/account/apply?status=disabled');
+  if(!await professionalOnboardingOpen(account))redirect('/account/apply?status=disabled');
   const parsed=multiApplicationPayload({serviceIds:form.getAll('serviceId'),accuracyConfirmed:form.get('accuracyConfirmed')==='on'});
   if(!parsed.ok||!parsed.value)redirect('/account/apply?status=invalid');
   const rows=parsed.value.serviceIds.map(service_id=>({caregiver_id:account.user.id,service_id}));
