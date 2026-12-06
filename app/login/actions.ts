@@ -9,7 +9,7 @@ export async function login(f:FormData){
  const email=emailInput(f.get('email')),password=f.get('password');
  if(!email||typeof password!=='string'||password.length<1||password.length>128)redirect(continuePath('/login',next,'invalid'));
  const {error}=await c.auth.signInWithPassword({email,password});
- if(error)redirect(continuePath('/login',next,isTransientAuth(error)?'later':'invalid'));
+ if(error)redirect(continuePath('/login',next,error.code==='email_not_confirmed'?'verify_email':error.status===429?'rate_limited':isTransientAuth(error)?'later':'invalid'));
  redirect(continuePath('/auth/access',next));
 }
 export async function logout(){
