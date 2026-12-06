@@ -87,9 +87,6 @@ jobs:
           work="$(mktemp -d)"
           cd "$work"
           supabase init
-          # TOTP is opt-in in a fresh local Supabase config.
-          sed -i '/^\[auth.mfa.totp\]/,/^\[/ s/^enroll_enabled = false/enroll_enabled = true/' supabase/config.toml
-          sed -i '/^\[auth.mfa.totp\]/,/^\[/ s/^verify_enabled = false/verify_enabled = true/' supabase/config.toml
           trap 'cd "$work"; supabase stop --no-backup >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
           cp "$repo/auth/email-templates/confirmation.html" supabase/confirmation.html
           cp "$repo/auth/email-templates/recovery.html" supabase/recovery.html
@@ -114,10 +111,11 @@ jobs:
               s = s[:m.start(2)] + body + s[m.end(2):]
           setting("auth", "site_url", '"http://127.0.0.1:3116"')
           setting("auth", "additional_redirect_urls", '["http://127.0.0.1:3116/auth/verify", "http://127.0.0.1:3116/auth/reset"]')
+          setting("auth", "minimum_password_length", "8")
           setting("auth.email", "enable_confirmations", "true")
           setting("auth.email", "otp_length", "6")
-          setting("auth.mfa.totp", "enroll_enabled", "true")
-          setting("auth.mfa.totp", "verify_enabled", "true")
+          setting("auth.mfa.totp", "enroll_enabled", "false")
+          setting("auth.mfa.totp", "verify_enabled", "false")
           setting("auth.email.template.confirmation", "subject", '"Daykin verification"')
           setting("auth.email.template.confirmation", "content_path", '"./supabase/confirmation.html"')
           setting("auth.email.template.recovery", "subject", '"Daykin recovery"')
