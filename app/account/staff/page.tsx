@@ -17,8 +17,6 @@ export const dynamic='force-dynamic';
 export default async function Staff({searchParams}:{searchParams:Promise<{status?:string,section?:string,request?:string}>}){
  const {status,section,request}=await searchParams;const target=uuidInput(request);const enabled=process.env.CARE_STAFF_OPERATIONS_ENABLED==='true';
  const a=await currentAccount();if(!a||!['reviewer','dispatcher','admin','super_admin'].includes(a.profile.role))redirect('/account');
- const {data:mfa,error:mfaError}=await a.client.auth.mfa.getAuthenticatorAssuranceLevel();
- if(mfaError||mfa?.currentLevel!=='aal2')return <main><Link href="/account">← Account</Link><section><h1>Additional verification required</h1><p>Staff operations require a verified MFA session. Staff MFA enrollment must be configured before use.</p></section></main>;
  const active=selectedQueue(a.profile.role,section);
  const review=active==='verification',dispatch=active==='bookings',support=active==='support';
  const bookingQuery=a.client.from('care_requests').select('id,service_id,status,shift,created_at,planned_start,planned_end,requested_start,requested_end,care_need,monthly_cycle_id');
