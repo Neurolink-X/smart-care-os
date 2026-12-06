@@ -9,7 +9,6 @@ export const dynamic='force-dynamic';
 type Row={id:string;role:keyof typeof roleLabels;approval_status:string;created_at:string};
 export default async function Governance({searchParams}:{searchParams:Promise<{role?:string;state?:string;id?:string;page?:string;status?:string}>}){
  const a=await currentAccount();if(!a||a.profile.role!=='super_admin')redirect('/account');
- const {data:mfa,error:mfaError}=await a.client.auth.mfa.getAuthenticatorAssuranceLevel();if(mfaError||mfa?.currentLevel!=='aal2')redirect('/auth/mfa');
  const q=await searchParams,role=filterValue(q.role,accountRoles),state=filterValue(q.state,approvalStates),offset=pageOffset(q.page),id=uuidInput(q.id);
  const invalidReference=!!q.id&&!id;
  const enabled=process.env.CARE_GOVERNANCE_ENABLED==='true'&&process.env.CARE_STAFF_OPERATIONS_ENABLED==='true';

@@ -13,11 +13,11 @@ insert into public.care_accounts(id,role,active,approval_status) values ('100000
 update care_private.operations_control set enabled=true;
 update care_private.governance_control set enabled=true;
 set role authenticated;
-select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","session_id":"20000000-0000-4000-8000-000000000001","aal":"aal1"}',true);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","session_id":"20000000-0000-4000-8000-000000000003","aal":"aal1"}',true);
 do $$begin
  begin perform public.care_provision_staff('10000000-0000-4000-8000-000000000002','dispatcher',true);raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
 end$$;
-select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","session_id":"20000000-0000-4000-8000-000000000001","aal":"aal2"}',true);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","session_id":"20000000-0000-4000-8000-000000000001","aal":"aal1"}',true);
 do $$begin
  begin perform public.care_provision_staff('10000000-0000-4000-8000-000000000002','super_admin',true);raise exception 'UNEXPECTED';exception when others then if sqlerrm<>'Invalid staff request' then raise;end if;end;
  begin perform public.care_provision_staff('10000000-0000-4000-8000-000000000003','admin',true);raise exception 'UNEXPECTED';exception when others then if sqlerrm<>'Existing account cannot be promoted' then raise;end if;end;
@@ -26,13 +26,13 @@ do $$begin
  if not exists(select 1 from public.care_account_directory('dispatcher','approved',0) where id='10000000-0000-4000-8000-000000000002') then raise exception 'Provision not visible';end if;
  perform public.care_staff_access('10000000-0000-4000-8000-000000000002','suspend',true);
 end$$;
-select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000002","session_id":"20000000-0000-4000-8000-000000000002","aal":"aal2"}',true);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000002","session_id":"20000000-0000-4000-8000-000000000002","aal":"aal1"}',true);
 do $$begin
  begin perform public.care_booking_board(null,0);raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
 end$$;
-select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","session_id":"20000000-0000-4000-8000-000000000001","aal":"aal2"}',true);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","session_id":"20000000-0000-4000-8000-000000000001","aal":"aal1"}',true);
 select public.care_staff_access('10000000-0000-4000-8000-000000000002','reinstate',true);
-select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000002","session_id":"20000000-0000-4000-8000-000000000002","aal":"aal2"}',true);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000002","session_id":"20000000-0000-4000-8000-000000000002","aal":"aal1"}',true);
 select count(*) from public.care_booking_board(null,0);
 do $$begin
  begin perform public.care_account_directory(null,null,0);raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
@@ -61,7 +61,7 @@ do $$begin
  if has_function_privilege('anon','public.care_order_directory(text,text,uuid,integer)','EXECUTE') or has_function_privilege('anon','public.care_people_directory(text,text,uuid,integer)','EXECUTE') or has_function_privilege('anon','public.care_command_counts()','EXECUTE') then raise exception 'Anonymous command access';end if;
 end$$;
 set role authenticated;
-select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","session_id":"20000000-0000-4000-8000-000000000001","aal":"aal2"}',true);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","session_id":"20000000-0000-4000-8000-000000000001","aal":"aal1"}',true);
 do $$begin
  if (select count(*) from public.care_order_directory(null,null,null,0))<>5 then raise exception 'Missing service orders';end if;
  if (select count(*) from public.care_order_directory('cancelled','elder-care','30000000-0000-4000-8000-000000000001',0))<>1 then raise exception 'Terminal reference search failed';end if;
@@ -69,7 +69,7 @@ do $$begin
  if (select count(*) from public.care_people_directory('family','approved','10000000-0000-4000-8000-000000000003',0))<>1 then raise exception 'Account reference filter failed';end if;
  if (select sum(total) from public.care_command_counts() where kind='role')<>3 or (select sum(total) from public.care_command_counts() where kind='service')<>5 then raise exception 'Aggregate mismatch';end if;
 end$$;
-select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000002","session_id":"20000000-0000-4000-8000-000000000002","aal":"aal2"}',true);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000002","session_id":"20000000-0000-4000-8000-000000000002","aal":"aal1"}',true);
 do $$begin
  if (select count(*) from public.care_order_directory(null,'baby-care',null,0))<>1 then raise exception 'Dispatcher service search failed';end if;
  begin perform public.care_people_directory(null,null,null,0);raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;

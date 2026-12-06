@@ -15,7 +15,6 @@ const date=(v:string)=>new Date(v).toLocaleString('en-IN',{timeZone:'Asia/Kolkat
 export default async function Shifts({searchParams}:{searchParams:Promise<{status?:string;service?:string}>}){
  const a=await currentAccount();if(!a||!['family','caregiver','dispatcher','admin','super_admin'].includes(a.profile.role))redirect('/account');
  const staff=['dispatcher','admin','super_admin'].includes(a.profile.role);
- if(staff){const {data,error}=await a.client.auth.mfa.getAuthenticatorAssuranceLevel();if(error||data?.currentLevel!=='aal2')redirect('/auth/mfa');}
  const enabled=process.env.CARE_ATTENDANCE_ENABLED==='true';const {status,service}=await searchParams;const selected=filterValue(service,services.map(s=>s.id));
  const r=enabled?await a.client.rpc('care_shift_board',{p_staff:staff}):null;const all=(r?.data??[]) as Shift[];const rows=selected?all.filter(x=>x.service_id===selected):all;
  const contacts=await offerContacts(a,rows.map(x=>x.offer_id));

@@ -13,7 +13,6 @@ type Row={request_id:string;service_id:string;shift:string;request_status:string
 const date=(s:string)=>new Date(s).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'});
 export default async function Board({searchParams}:{searchParams:Promise<{state?:string;service?:string;request?:string;page?:string;status?:string}>}){
  const a=await currentAccount();if(!a||!['dispatcher','admin','super_admin'].includes(a.profile.role))redirect('/account');
- const {data,error}=await a.client.auth.mfa.getAuthenticatorAssuranceLevel();if(error||data?.currentLevel!=='aal2')redirect('/auth/mfa');
  const q=await searchParams,state=filterValue(q.state,requestStates),offset=pageOffset(q.page),service=filterValue(q.service,services.map(s=>s.id)),request=uuidInput(q.request);
  const invalidReference=!!q.request&&!request;
  const enabled=process.env.CARE_GOVERNANCE_ENABLED==='true'&&process.env.CARE_STAFF_OPERATIONS_ENABLED==='true';

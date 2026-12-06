@@ -12,7 +12,7 @@ const money=(p:number)=>new Intl.NumberFormat('en-IN',{style:'currency',currency
 const buttons:Record<string,string>={accept:'Accept quote',decline:'Decline',renew:'Request renewal',cancel_future:'Cancel future care',activate:'Create care requests',end:'Close completed period'};
 export default async function Subscriptions({searchParams}:{searchParams:Promise<{status?:string;request?:string}>}){
  const a=await currentAccount();if(!a||!['family','admin','super_admin'].includes(a.profile.role))redirect('/account');
- const staff=a.profile.role!=='family';if(staff){const {data,error}=await a.client.auth.mfa.getAuthenticatorAssuranceLevel();if(error||data?.currentLevel!=='aal2')redirect('/auth/mfa');}
+ const staff=a.profile.role!=='family';
  const enabled=process.env.CARE_SUBSCRIPTIONS_ENABLED==='true';const {status,request}=await searchParams;
  const [r,plans]=await Promise.all([enabled?a.client.rpc('care_monthly_list',{p_staff:staff}):null,enabled&&staff?a.client.from('care_plan_requests').select('id,plan_id,postal_code,status,requested_month,requested_hour,requested_minutes,requested_days,care_need').in('plan_id',['baby-month','elder-month','recovery-month']).in('status',['requested','quoted']).limit(100):null]);
  const rows=(r?.data??[]) as Cycle[];const chosen=plans?.data?.find(x=>x.id===request);

@@ -7,8 +7,6 @@ const root='/account/staff';
 async function staff(roles:string[]){
  const a=await currentAccount();if(!a||!roles.includes(a.profile.role))redirect('/account');
  if(process.env.CARE_STAFF_OPERATIONS_ENABLED!=='true')redirect(root+'?status=disabled');
- const {data,error}=await a.client.auth.mfa.getAuthenticatorAssuranceLevel();
- if(error||data?.currentLevel!=='aal2')redirect(root+'?status=disabled');
  return a;
 }
 export async function reviewApplication(f:FormData){

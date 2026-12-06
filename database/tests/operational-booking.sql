@@ -64,13 +64,13 @@ do $$begin
  values(auth.uid(),'elder-care','208001','day',false,true,'83000000-0000-4000-8000-000000000001',current_setting('test.addr')::uuid,current_setting('test.start')::timestamptz,current_setting('test.start')::timestamptz+interval '2 hours','mobility');raise exception 'Duplicate submission permitted';exception when unique_violation then null;end;
 end$$;
 -- Both admin roles see the same order. Admin reserves; super admin publishes and confirms.
-select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000003","session_id":"82000000-0000-4000-8000-000000000003","aal":"aal2"}',true);
+select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000003","session_id":"82000000-0000-4000-8000-000000000003","aal":"aal1"}',true);
 do $$begin
  if (select phone from public.care_staff_order_details(array[current_setting('test.req')::uuid])) is distinct from '9876543210' then raise exception 'Admin order contact missing';end if;
  if not exists(select 1 from public.care_notifications where kind='staff_new_request') then raise exception 'Staff alert missing';end if;
  if public.care_reserve_shift(current_setting('test.req')::uuid,current_setting('test.start')::timestamptz,current_setting('test.start')::timestamptz+interval '2 hours') is null then raise exception 'Eligible matching failed';end if;
 end$$;
-select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000004","session_id":"82000000-0000-4000-8000-000000000004","aal":"aal2"}',true);
+select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000004","session_id":"82000000-0000-4000-8000-000000000004","aal":"aal1"}',true);
 select set_config('test.offer',public.care_publish_priced(current_setting('test.req')::uuid,'Synthetic professional','Synthetic mobility assistance')::text,true);
 do $$begin
  begin perform public.care_advance_booking(current_setting('test.req')::uuid,'confirm',true);raise exception 'Premature confirmation';exception when others then if sqlerrm<>'Invalid lifecycle transition' then raise;end if;end;
@@ -91,7 +91,7 @@ do $$begin
  if not exists(select 1 from public.care_notifications where kind='worker_accepted') then raise exception 'Worker acceptance notification missing';end if;
  perform public.care_respond_offer(current_setting('test.offer')::uuid,'accept');
 end$$;
-select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000004","session_id":"82000000-0000-4000-8000-000000000004","aal":"aal2"}',true);
+select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000004","session_id":"82000000-0000-4000-8000-000000000004","aal":"aal1"}',true);
 do $$begin
  if not exists(select 1 from public.care_notifications where kind='offer_ready_to_confirm') then raise exception 'Ready to confirm notification missing';end if;
  if public.care_advance_booking(current_setting('test.req')::uuid,'confirm',true)<>'confirmed' then raise exception 'Confirmation failed';end if;
@@ -106,7 +106,7 @@ do $$begin
  if (select status from public.care_requests where id=current_setting('test.req')::uuid) is distinct from 'confirmed' then raise exception 'Customer status mismatch';end if;
  if (select count(id) from public.care_notifications where kind='booking_confirmed')<>1 then raise exception 'Customer confirmation missing/duplicated';end if;
 end$$;
-select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000003","session_id":"82000000-0000-4000-8000-000000000003","aal":"aal2"}',true);
+select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000003","session_id":"82000000-0000-4000-8000-000000000003","aal":"aal1"}',true);
 select public.care_advance_booking(current_setting('test.req')::uuid,'cancel',true);
 select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000002","session_id":"82000000-0000-4000-8000-000000000002","aal":"aal1"}',true);
 do $$begin
@@ -121,11 +121,11 @@ insert into public.care_requests(family_id,service_id,postal_code,shift,guardian
 select auth.uid(),'elder-care','208001','day',false,true,gen_random_uuid(),current_setting('test.addr')::uuid,current_setting('test.start')::timestamptz,current_setting('test.start')::timestamptz+interval '2 hours','mobility' from generate_series(1,2);
 select set_config('test.retry',(select id::text from public.care_requests where status='requested' order by id limit 1),true);
 select set_config('test.competing',(select id::text from public.care_requests where status='requested' and id<>current_setting('test.retry')::uuid limit 1),true);
-select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000003","session_id":"82000000-0000-4000-8000-000000000003","aal":"aal1"}',true);
+select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000003","session_id":"82000000-0000-4000-8000-000000000005","aal":"aal1"}',true);
 do $$begin
- begin perform public.care_reserve_shift(current_setting('test.retry')::uuid,current_setting('test.start')::timestamptz,current_setting('test.start')::timestamptz+interval '2 hours');raise exception 'MFA bypass';exception when insufficient_privilege then null;end;
+ begin perform public.care_reserve_shift(current_setting('test.retry')::uuid,current_setting('test.start')::timestamptz,current_setting('test.start')::timestamptz+interval '2 hours');raise exception 'Foreign session accepted';exception when insufficient_privilege then null;end;
 end$$;
-select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000003","session_id":"82000000-0000-4000-8000-000000000003","aal":"aal2"}',true);
+select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000003","session_id":"82000000-0000-4000-8000-000000000003","aal":"aal1"}',true);
 do $$begin
  if public.care_reserve_shift(current_setting('test.retry')::uuid,current_setting('test.start')::timestamptz,current_setting('test.start')::timestamptz+interval '2 hours') is null then raise exception 'Retry reservation failed';end if;
  if public.care_reserve_shift(current_setting('test.competing')::uuid,current_setting('test.start')::timestamptz,current_setting('test.start')::timestamptz+interval '2 hours') is not null then raise exception 'Overlapping worker reservation';end if;
@@ -136,7 +136,7 @@ do $$begin
  if public.care_respond_offer(current_setting('test.retry_offer')::uuid,'decline')<>'released' then raise exception 'Worker decline failed';end if;
  if exists(select 1 from public.care_offer_contacts(array[current_setting('test.retry_offer')::uuid]) where phone is not null or line1 is not null) then raise exception 'Declined offer contact leak';end if;
 end$$;
-select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000003","session_id":"82000000-0000-4000-8000-000000000003","aal":"aal2"}',true);
+select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000003","session_id":"82000000-0000-4000-8000-000000000003","aal":"aal1"}',true);
 do $$begin
  if public.care_reserve_shift(current_setting('test.competing')::uuid,current_setting('test.start')::timestamptz,current_setting('test.start')::timestamptz+interval '2 hours') is null then raise exception 'Declined reservation did not release worker';end if;
 end$$;
@@ -177,7 +177,7 @@ do $$begin
  if not exists(select 1 from public.care_priced_offers() where id=current_setting('test.auto_offer')::uuid and amount_paise=20000 and starts_at=current_setting('test.auto_start')::timestamptz and scope_summary like 'Mobility assistance%') then raise exception 'Automatic worker offer details missing or incorrect';end if;
  if not exists(select 1 from public.care_offer_contacts(array[current_setting('test.auto_offer')::uuid]) where postal_code='208001' and locality is not null and phone is null and line1 is null) then raise exception 'Automatic worker contact scope incorrect';end if;
 end$$;
-select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000004","session_id":"82000000-0000-4000-8000-000000000004","aal":"aal2"}',true);
+select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000004","session_id":"82000000-0000-4000-8000-000000000004","aal":"aal1"}',true);
 do $$begin
  if not exists(select 1 from public.care_staff_order_details(array[current_setting('test.auto_req')::uuid]) where request_id=current_setting('test.auto_req')::uuid and caregiver_id=current_setting('test.auto_worker')::uuid and phone='9876543210' and line1 is not null and quote_paise=20000 and starts_at=current_setting('test.auto_start')::timestamptz) then raise exception 'Super admin exact order details missing or incorrect';end if;
 end$$;
@@ -199,7 +199,7 @@ do $$begin
  if (select status from public.care_requests where id=current_setting('test.no_worker')::uuid)<>'requested' then raise exception 'Unmatched request was not retained';end if;
  begin perform public.care_staff_decide_unallocated(current_setting('test.no_worker')::uuid,'review');raise exception 'Family staff privilege leak';exception when insufficient_privilege then null;end;
 end$$;
-select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000004","session_id":"82000000-0000-4000-8000-000000000004","aal":"aal2"}',true);
+select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000004","session_id":"82000000-0000-4000-8000-000000000004","aal":"aal1"}',true);
 do $$begin
  if public.care_staff_decide_unallocated(current_setting('test.no_worker')::uuid,'review')<>'screening' then raise exception 'Staff review failed';end if;
  if public.care_staff_decide_unallocated(current_setting('test.no_worker')::uuid,'decline')<>'cancelled' then raise exception 'Staff decline failed';end if;

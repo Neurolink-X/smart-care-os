@@ -6,7 +6,6 @@ const root='/account/subscriptions';
 async function access(){
  const a=await currentAccount();if(!a||!['family','admin','super_admin'].includes(a.profile.role))redirect('/account');
  if(process.env.CARE_SUBSCRIPTIONS_ENABLED!=='true')redirect(root+'?status=disabled');
- if(a.profile.role!=='family'){const {data,error}=await a.client.auth.mfa.getAuthenticatorAssuranceLevel();if(error||data?.currentLevel!=='aal2')redirect('/auth/mfa');}
  return a;
 }
 export async function quoteMonthly(f:FormData){

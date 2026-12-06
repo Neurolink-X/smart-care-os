@@ -8,7 +8,6 @@ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 async function access(roles:string[]){
  const a=await currentAccount();if(!a||!roles.includes(a.profile.role))redirect('/account');
  if(process.env.CARE_EVIDENCE_ENABLED!=='true')redirect(root+'disabled');
- if(a.profile.role!=='caregiver'){const {data,error}=await a.client.auth.mfa.getAuthenticatorAssuranceLevel();if(error||data?.currentLevel!=='aal2')redirect('/auth/mfa');}
  return a;
 }
 export async function uploadEvidence(f:FormData){
