@@ -15,7 +15,7 @@ export async function beginEnrollment(_prev:State,f:FormData):Promise<State>{
  const password=f.get('password');if(typeof password!=='string'||password.length<1||password.length>128||!a.user.email)return {error:'Enter your current password.'};
  const {data,error}=await a.client.auth.mfa.listFactors();if(error||!enrollmentRestartAllowed(data?.all))return {error:'An authenticator already exists or setup is incomplete. Contact your administrator.'};
  const reauth=await a.client.auth.signInWithPassword({email:a.user.email,password});if(reauth.error||reauth.data.user?.id!==a.user.id)return {error:'Unable to verify your password.'};
- const factors=await a.client.auth.mfa.listFactors();if(factors.error||!enrollmentRestartAllowed(factors.data?.all))return {error:'Authenticator setup unavailable.'};
+ const factors=await a.client.auth.mfa.listFactors();if(factors.error||!factors.data||!enrollmentRestartAllowed(factors.data.all))return {error:'Authenticator setup unavailable.'};
  // Password was verified for this exact user. Discard only incomplete TOTP factors using the authenticated Auth API.
  for(const factor of factors.data.all){const removed=await a.client.auth.mfa.unenroll({factorId:factor.id});if(removed.error)return {error:'Unable to restart incomplete setup. Sign in again and retry.'};}
  const fresh=await a.client.auth.mfa.listFactors();if(fresh.error||fresh.data?.all.length!==0)return {error:'Authenticator setup changed. Please retry.'};
