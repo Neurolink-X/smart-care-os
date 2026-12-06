@@ -22,6 +22,17 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - run: npm run test:booking-auth
+      - name: Public HTTP concurrency smoke (100 clients, 400 requests)
+        env:
+          CARE_ACCOUNTS_ENABLED: 'false'
+          CARE_INTAKE_ENABLED: 'false'
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3115 > /tmp/daykin-load.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3115/api/health/live && break; sleep 1; done
+          curl -fsS http://127.0.0.1:3115/api/health/live
+          npm run test:load:public
   database-schema:
     runs-on: ubuntu-latest
     services:

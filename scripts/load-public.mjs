@@ -1,0 +1,10 @@
+import {performance} from 'node:perf_hooks';
+const origin=new URL(process.env.LOAD_BASE_URL||'http://127.0.0.1:3115');
+const local=origin.protocol==='http:'&&origin.hostname==='127.0.0.1'&&origin.port==='3115';
+const staging=origin.protocol==='https:'&&origin.hostname.includes('staging')&&origin.hostname===process.env.LOAD_ALLOWED_HOST&&process.env.LOAD_SYNTHETIC_ONLY==='true';
+if((!local&&!staging)||origin.pathname!=='/'||origin.search||origin.hash||origin.username||origin.password)throw Error('Load target must be disposable local or exact approved staging origin');
+const integer=(name,fallback,min,max)=>{const n=Number(process.env[name]??fallback);if(!Number.isInteger(n)||n<min||n>max)throw Error('Invalid '+name);return n;};
+const concurrency=integer('LOAD_CONCURRENCY',100,1,10000),total=integer('LOAD_REQUESTS',400,concurrency,100000),budget=integer('LOAD_P95_MS',5000,100,60000);
+const paths=['/','/services','/plans/monthly','/api/health/live'];let cursor=0,errors=0;const timings=[];const start=performance.now();
+await Promise.all(Array.from({length:concurrency},async()=>{for(;;){const n=cursor++;if(n>=total)return;const t=performance.now();try{const r=await fetch(new URL(paths[n%paths.length],origin),{redirect:'error',signal:AbortSignal.timeout(15000)});await r.arrayBuffer();if(!r.ok)errors++;}catch{errors++;}finally{timings.push(performance.now()-t);}}}));
+timings.sort((a,b)=>a-b);const pct=q=>Math.round(timings[Math.min(timings.length-1,Math.ceil(q*timings.length)-1)]);const result={scope:'public-read-only',target:local?'local':'staging',concurrency,total,errors,p50_ms:pct(.5),p95_ms:pct(.95),p99_ms:pct(.99),requests_per_second:Math.round(total/((performance.now()-start)/1000))};console.log(JSON.stringify(result));if(errors>0||result.p95_ms>budget)process.exitCode=1;

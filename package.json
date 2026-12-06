@@ -16,7 +16,8 @@
     "prebuild": "node --test tests/care-assets.test.mjs",
     "test:staging": "playwright test --config=playwright.staging.config.ts",
     "test:coverage": "node scripts/quality-audit.mjs",
-    "test:booking-auth": "playwright test --config=playwright.booking-auth.config.ts"
+    "test:booking-auth": "playwright test --config=playwright.booking-auth.config.ts",
+    "test:load:public": "node scripts/load-public.mjs"
   },
   "dependencies": {
     "next": "^16.0.0",

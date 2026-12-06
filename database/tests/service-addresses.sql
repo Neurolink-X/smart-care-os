@@ -18,6 +18,7 @@ select set_config('request.jwt.claims','{"sub":"71000000-0000-4000-8000-00000000
 do $$declare aid uuid;
 begin
  aid:=public.care_save_address('Home','Adult Test','9876543210','12 Test Road','Test locality','','Kanpur','UP','208001');
+ if public.care_save_address('Home','Adult Test','9876543210','12 Test Road','Test locality','','Kanpur','UP','208001')<>aid then raise exception 'Repeated address did not reuse snapshot';end if;
  if (select count(*) from public.care_my_addresses())<>1 then raise exception 'Saved address unavailable';end if;
  perform set_config('test.address_id',aid::text,true);
  insert into public.care_requests(family_id,service_id,postal_code,shift,guardian_consent,non_emergency,idempotency_key,address_id,requested_start,requested_end,care_need)
