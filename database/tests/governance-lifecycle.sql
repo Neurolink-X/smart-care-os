@@ -110,7 +110,7 @@ select set_config('request.jwt.claims','{"sub":"61000000-0000-4000-8000-00000000
 do $$begin
  perform public.care_request_account('family');
  perform public.care_request_account('caregiver');
- if not exists(select 1 from public.care_accounts where id=auth.uid() and role='family' and not active and approval_status='pending') then raise exception 'Customer role overwritten';end if;
+ if not exists(select 1 from public.care_accounts where id=auth.uid() and role='family' and active and approval_status='approved') then raise exception 'Customer role overwritten';end if;
  begin perform public.care_request_account('super_admin');raise exception 'UNEXPECTED';exception when invalid_parameter_value then null;end;
  begin update public.care_accounts set role='super_admin' where id=auth.uid();raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
 end$$;
