@@ -31,7 +31,7 @@ insert into care_private.rate_cards(postal_code,service_id,shift,effective_from,
 update care_private.governance_control set enabled=true;
 update care_private.subscription_control set enabled=true;`);
 const email='otp-'+randomUUID()+'@example.test',password='Synthetic-'+randomUUID(),auth=client();
-const signup=unwrap(await auth.auth.signUp({email,password}));
+const signup=unwrap(await auth.auth.signUp({email,password,options:{data:{full_name:'Synthetic Directory User'}}}));
 assert.equal(signup.session,null,'Email confirmation must be required');
 async function codeFromMail(){
  for(let i=0;i<30;i++){
@@ -50,6 +50,7 @@ const token=await codeFromMail();
 const verified=unwrap(await auth.auth.verifyOtp({email,token,type:'signup'}));assert.ok(verified.session);
 unwrap(await auth.auth.signOut());
 unwrap(await auth.auth.signInWithPassword({email,password}));
+env.STAGING_NEW_ACCOUNT_EMAIL=email;env.STAGING_NEW_ACCOUNT_PASSWORD=password;
 console.log('Local branded verification email, OTP and subsequent login passed.');
 const app=spawn(process.execPath,['node_modules/next/dist/bin/next','dev','--hostname','127.0.0.1','--port','3116'],{env,stdio:['ignore','ignore','ignore']});
 try{

@@ -32,6 +32,7 @@ export default function BookingAccount(p:Props){
  <GoogleAccount next={next} enabled={!!p.googleAvailable}/>
  <form className="form booking-auth-form" key={mode} action={mode==='login'?login:register}>
  <input type="hidden" name="next" value={next}/>
+ {mode==='register'&&<label>Full name<input name="full_name" autoComplete="name" minLength={2} maxLength={120} required/></label>}
  <label>Email<input type="email" name="email" autoComplete="email" required maxLength={254} autoFocus/></label>
  <label>Password<input type="password" name="password" autoComplete={mode==='login'?'current-password':'new-password'} minLength={mode==='register'?8:undefined} maxLength={mode==='register'?72:128} required/></label>
  {mode==='register'&&<><p className="note">Minimum 8 characters.</p><label>Confirm password<input type="password" name="confirmation" autoComplete="new-password" minLength={8} maxLength={72} required/></label><label className="check"><input type="checkbox" name="adult" required/>I am at least 18 years old.</label></>}

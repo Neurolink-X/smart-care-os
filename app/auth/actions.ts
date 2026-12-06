@@ -3,7 +3,7 @@ import {redirect} from 'next/navigation';
 import {careClient} from '../../lib/auth/server';
 import {verifiedIdentity,ownProfile} from '../../lib/auth/session';
 import {safeCareDestination,continuePath} from '../../lib/care-continuation.mjs';
-import {emailInput,newPassword,otpInput,requestedRole,brandedUrl} from '../../lib/auth/input.mjs';
+import {emailInput,newPassword,otpInput,requestedRole,brandedUrl,displayNameInput} from '../../lib/auth/input.mjs';
 import {isTransientAuth} from '../../lib/resilience.mjs';
 export async function resendConfirmation(f:FormData){
  const next=safeCareDestination(f.get('next'));
@@ -48,10 +48,12 @@ export async function requestAccess(f:FormData){
  const next=safeCareDestination(f.get('next'));
  const a=await verifiedIdentity();if(!a)redirect(continuePath('/login',next));
  if(process.env.CARE_REGISTRATION_ENABLED!=='true')redirect(continuePath('/auth/access',next,'disabled'));
- const role=requestedRole(f.get('role'));
- if(!role||f.get('adult')!=='on')redirect(continuePath('/auth/access',next,'invalid'));
+ const role=requestedRole(f.get('role'));const name=displayNameInput(f.get('full_name'));
+ if(!role||!name||f.get('adult')!=='on')redirect(continuePath('/auth/access',next,'invalid'));
  const existing=await ownProfile(a);
  if(existing)redirect(continuePath('/auth/access',next,existing.role===role?'saved':'role_locked'));
+ const updated=await a.client.auth.updateUser({data:{full_name:name}});
+ if(updated.error)redirect(continuePath('/auth/access',next,'failed'));
  const {error}=await a.client.rpc('care_request_account',{p_role:role});
  if(error)redirect(continuePath('/auth/access',next,'failed'));
  const saved=await ownProfile(a);

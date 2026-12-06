@@ -43,3 +43,21 @@ test('real authenticated customer -> admin -> caregiver -> super admin -> confir
  }finally{await Promise.allSettled(sessions.map(session=>session.close()));}
 });
 test('staging finder responds within budget and does not cache authenticated pages',async({request,page})=>{const start=Date.now();const r=await request.get('/find-care');expect(r.ok()).toBeTruthy();expect(Date.now()-start).toBeLessThan(5000);const a=await request.get('/account',{maxRedirects:0});expect(a.headers()['cache-control']??'').not.toMatch(/(?:^|,)\s*public/);await page.goto('/account');await expect(page).toHaveURL(/\/login(?:\?|$)/);});
+
+test('local signup identity and role request appear in super admin directory',async({browser})=>{
+ test.skip(process.env.DAYKIN_DISPOSABLE_LOCAL!=='true','Disposable local auth fixture only');
+ const context=await browser.newContext({baseURL:required('STAGING_BASE_URL')});const page=await context.newPage();const admin=await login(browser,'SUPER_ADMIN');
+ try{
+ const email=required('STAGING_NEW_ACCOUNT_EMAIL');
+ await admin.page.goto('/account/access-review?filter=unassigned');
+ const pre=admin.page.locator('article').filter({hasText:email});
+ await expect(pre).toContainText('Synthetic Directory User');await expect(pre).toContainText('Account type not selected');
+ await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Password',{exact:true}).fill(required('STAGING_NEW_ACCOUNT_PASSWORD'));await page.getByRole('button',{name:'Sign in',exact:true}).click();
+ await expect(page).toHaveURL(/\/auth\/access/);await expect(page.getByLabel('Full name')).toHaveValue('Synthetic Directory User');await page.getByLabel('Full name').fill('Synthetic Updated Name');await page.getByLabel('I am at least 18 years old.').check();await page.getByRole('button',{name:'Request account access'}).click();await expect(page.getByText('Your account is awaiting approval.',{exact:false})).toBeVisible();
+ await admin.page.goto('/account/access-review?filter=pending');
+ const pending=admin.page.locator('article').filter({hasText:email});await expect(pending).toContainText('Synthetic Updated Name');await expect(pending).toContainText('family');await expect(pending).toContainText('Verified');
+ await pending.getByLabel('I reviewed this account request against the onboarding record.').check();await pending.getByRole('button',{name:'Approve access'}).click();await expect(admin.page.getByText('Decision recorded.',{exact:true})).toBeVisible();
+ await page.goto('/auth/access');await expect(page).toHaveURL(/\/account(?:\?|$)/);
+ await page.goto('/account/access-review');await expect(page).toHaveURL(/\/account$/);
+ }finally{await Promise.allSettled([context.close(),admin.context.close()]);}
+});
