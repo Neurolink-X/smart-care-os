@@ -5,7 +5,6 @@ import {decisionInput,refundInput} from '../../lib/support.mjs';
 async function authorized(roles:string[],path:string){
  const a=await currentAccount();if(!a||!roles.includes(a.profile.role))redirect('/account');
  if(process.env.CARE_SUPPORT_ENABLED!=='true')redirect(path+'status=disabled');
- if(a.profile.role!=='family'){const {data,error}=await a.client.auth.mfa.getAuthenticatorAssuranceLevel();if(error||data?.currentLevel!=='aal2')redirect('/auth/mfa');}
  return a;
 }
 export async function manageFeedback(f:FormData){
