@@ -1,6 +1,6 @@
 import {test,expect,type Browser,type Page} from '@playwright/test';
 const required=(key:string)=>{const v=process.env[key];if(!v)throw Error('Missing staging configuration: '+key);return v;};
-async function login(browser:Browser,role:string){const context=await browser.newContext({baseURL:required('STAGING_BASE_URL')});const page=await context.newPage();page.setDefaultTimeout(20000);page.setDefaultNavigationTimeout(30000);console.log('Authenticating synthetic role: '+role);await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill(required('STAGING_'+role+'_EMAIL'));await page.getByLabel('Password',{exact:true}).fill(required('STAGING_'+role+'_PASSWORD'));await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page).toHaveURL(/\/account(?:\?|$)/);return {context,page};}
+async function login(browser:Browser,role:string){const context=await browser.newContext({baseURL:required('STAGING_BASE_URL')});const page=await context.newPage();page.setDefaultTimeout(20000);page.setDefaultNavigationTimeout(30000);console.log('Authenticating synthetic role: '+role);await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill(required('STAGING_'+role+'_EMAIL'));await page.getByLabel('Password',{exact:true}).fill(required('STAGING_'+role+'_PASSWORD'));await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page).toHaveURL(role==='FAMILY'||role==='OTHER_FAMILY'?/\/$/:/\/account(?:\?|$)/);return {context,page};}
 const localDay=(offset:number)=>new Date(Date.now()+19800000+offset*86400000).toISOString().slice(0,10);
 async function notify(page:Page,message:string){await page.goto('/account/notifications');await expect(page.getByRole('heading',{name:message,exact:true}).first()).toBeVisible();}
 test('real authenticated customer -> admin -> caregiver -> super admin -> confirmation',async({browser})=>{
@@ -53,11 +53,10 @@ test('local signup identity and role request appear in super admin directory',as
  const pre=admin.page.locator('article').filter({hasText:email});
  await expect(pre).toContainText('Synthetic Directory User');await expect(pre).toContainText('Account type not selected');
  await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Password',{exact:true}).fill(required('STAGING_NEW_ACCOUNT_PASSWORD'));await page.getByRole('button',{name:'Sign in',exact:true}).click();
- await expect(page).toHaveURL(/\/auth\/access/);await expect(page.getByLabel('Full name')).toHaveValue('Synthetic Directory User');await page.getByLabel('Full name').fill('Synthetic Updated Name');await page.getByLabel('I am at least 18 years old.').check();await page.getByRole('button',{name:'Request account access'}).click();await expect(page.getByText('Your account is awaiting approval.',{exact:false})).toBeVisible();
- await admin.page.goto('/account/access-review?filter=pending');
- const pending=admin.page.locator('article').filter({hasText:email});await expect(pending).toContainText('Synthetic Updated Name');await expect(pending).toContainText('family');await expect(pending).toContainText('Verified');
- await pending.getByLabel('I reviewed this account request against the onboarding record.').check();await pending.getByRole('button',{name:'Approve access'}).click();await expect(admin.page.getByText('Decision recorded.',{exact:true})).toBeVisible();
- await page.goto('/auth/access');await expect(page).toHaveURL(/\/account(?:\?|$)/);
+ await expect(page).toHaveURL(/\/auth\/access/);await expect(page.getByLabel('Full name')).toHaveValue('Synthetic Directory User');await page.getByLabel('Full name').fill('Synthetic Updated Name');await page.getByLabel('I am at least 18 years old.').check();await page.getByRole('button',{name:'Continue',exact:true}).click();await expect(page).toHaveURL(/\/$/);await expect(page.locator('header').getByRole('link',{name:'My account',exact:true})).toBeVisible();
+ await admin.page.goto('/account/access-review?filter=approved');
+ const approved=admin.page.locator('article').filter({hasText:email});await expect(approved).toContainText('Synthetic Updated Name');await expect(approved).toContainText('family');await expect(approved).toContainText('Verified');await expect(approved).toContainText('approved');await expect(approved.getByRole('button',{name:'Approve access'})).toHaveCount(0);
+ await page.goto('/auth/access');await expect(page).toHaveURL(/\/$/);
  await page.goto('/account/access-review');await expect(page).toHaveURL(/\/account$/);
  }finally{await Promise.allSettled([context.close(),admin.context.close()]);}
 });
