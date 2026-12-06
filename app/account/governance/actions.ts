@@ -5,7 +5,6 @@ import {staffInput,staffAccessInput,uuidInput} from '../../../lib/governance.mjs
 async function actor(roles:string[],path:string){
  const a=await currentAccount();if(!a||!roles.includes(a.profile.role))redirect('/account');
  if(process.env.CARE_GOVERNANCE_ENABLED!=='true'||process.env.CARE_STAFF_OPERATIONS_ENABLED!=='true')redirect(path+'?status=disabled');
- const {data,error}=await a.client.auth.mfa.getAuthenticatorAssuranceLevel();if(error||data?.currentLevel!=='aal2')redirect('/auth/mfa');
  return a;
 }
 export async function provisionStaff(f:FormData){
