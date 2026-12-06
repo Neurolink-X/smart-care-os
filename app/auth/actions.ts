@@ -23,24 +23,26 @@ export async function verifyEmail(f:FormData){
  redirect(continuePath('/auth/access',next));
 }
 export async function sendReset(f:FormData){
+ const next=safeCareDestination(f.get('next'));
  const email=emailInput(f.get('email')),url=brandedUrl(process.env.CARE_APP_URL,'/auth/reset');const c=await careClient();
- if(!c||!url||process.env.CARE_PASSWORD_RECOVERY_ENABLED!=='true')redirect('/forgot-password?status=disabled');
- if(!email)redirect('/forgot-password?status=invalid');
+ if(!c||!url||process.env.CARE_PASSWORD_RECOVERY_ENABLED!=='true')redirect(continuePath('/forgot-password',next,'disabled'));
+ if(!email)redirect(continuePath('/forgot-password',next,'invalid'));
  const {error}=await c.auth.resetPasswordForEmail(email,{redirectTo:url});
- redirect('/forgot-password?status='+(isTransientAuth(error)?'later':'sent'));
+ redirect(continuePath('/forgot-password',next,isTransientAuth(error)?'later':'sent'));
 }
 export async function resetPassword(f:FormData){
+ const next=safeCareDestination(f.get('next'));
  const email=emailInput(f.get('email')),token=otpInput(f.get('code')),password=newPassword(f.get('password'),f.get('confirmation'));const c=await careClient();
- if(!c||process.env.CARE_PASSWORD_RECOVERY_ENABLED!=='true')redirect('/auth/reset?status=disabled');
- if(!email||!token||!password)redirect('/auth/reset?status=invalid');
+ if(!c||process.env.CARE_PASSWORD_RECOVERY_ENABLED!=='true')redirect(continuePath('/auth/reset',next,'disabled'));
+ if(!email||!token||!password)redirect(continuePath('/auth/reset',next,'invalid'));
  const {error,data}=await c.auth.verifyOtp({email,token,type:'recovery'});
- if(error||!data.session)redirect('/auth/reset?status=invalid');
+ if(error||!data.session)redirect(continuePath('/auth/reset',next,'invalid'));
  const updated=await c.auth.updateUser({password});
- if(updated.error){await c.auth.signOut({scope:'local'});redirect('/forgot-password?status=restart');}
+ if(updated.error){await c.auth.signOut({scope:'local'});redirect(continuePath('/forgot-password',next,'restart'));}
  // Global revocation prevents old refresh tokens from being used. Short-lived access tokens may persist until expiry.
  const signedOut=await c.auth.signOut({scope:'global'});
- if(signedOut.error){await c.auth.signOut({scope:'local'});redirect('/login?status=reset_review');}
- redirect('/login?status=reset');
+ if(signedOut.error){await c.auth.signOut({scope:'local'});redirect(continuePath('/login',next,'reset_review'));}
+ redirect(continuePath('/login',next,'reset'));
 }
 export async function requestAccess(f:FormData){
  const next=safeCareDestination(f.get('next'));

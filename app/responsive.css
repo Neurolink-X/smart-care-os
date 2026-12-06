@@ -187,3 +187,17 @@ body { font-family: var(--daykin-body-font); line-height: 1.55; }
 .wizard-review div:last-child{border:0}.wizard-review dt{font-size:13px;color:var(--muted)}.wizard-review dd{margin:0;font-size:14px;text-align:right;font-weight:650;overflow-wrap:anywhere}
 .wizard-register{text-align:center;font-size:14px}.wizard-actions .primary,.wizard-actions .secondary-action{min-height:44px;width:100%;text-align:center}
 @media(max-width:760px){.care-public.care-finder-page{padding:14px 12px 20px}.care-stepper li{grid-template-columns:24px minmax(0,1fr);font-size:11px;gap:4px}.care-stepper li span{width:24px;height:24px}.wizard-heading{font-size:20px}.care-mode-grid button{padding:10px}.care-wizard{gap:12px}}
+
+/* Booking account: compact card, native modal desktop and bottom sheet mobile. */
+.booking-account-card{display:grid;gap:10px;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);min-width:0}
+.booking-account-card h3{font-size:17px;margin:0;letter-spacing:-.01em}.booking-account-card p{font-size:14px;line-height:1.5;margin:0}
+.booking-account-card>.primary,.booking-account-card>.secondary-action{display:flex;width:100%;min-height:46px;align-items:center;justify-content:center;font:inherit;font-weight:650}
+.booking-retained{background:var(--soft);border-radius:8px;padding:9px 10px;color:var(--ink)}.booking-retained span{font-weight:800;color:var(--link);margin-right:5px}
+.booking-auth-dialog{color:var(--ink);background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:0;width:min(440px,calc(100% - 32px));max-width:100%;max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;margin:auto}
+.booking-auth-dialog::backdrop{background:rgba(10,20,38,.58)}.booking-auth-content{padding:20px;display:grid;gap:12px}
+.booking-auth-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.booking-auth-heading h2{font-size:22px;margin:0;line-height:1.25}
+.booking-auth-close{border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink);font-size:24px;line-height:1;min-width:44px;min-height:44px;cursor:pointer}
+.booking-auth-form.form{padding:0;gap:12px;background:transparent;box-shadow:none;border:0;width:100%;max-width:none}
+.booking-auth-links{display:grid;gap:8px;text-align:center;font-size:14px}.booking-auth-links button{border:0;background:transparent;color:var(--link);font:inherit;padding:6px;cursor:pointer}.booking-auth-links a{padding:6px}
+body:has(.booking-auth-dialog[open]){overflow:hidden}
+@media(max-width:760px){.booking-auth-dialog{position:fixed;inset:auto 0 0;margin:0;width:100%;max-height:calc(100dvh - 16px);border-radius:18px 18px 0 0}.booking-auth-content{padding:16px 16px max(20px,env(safe-area-inset-bottom))}.booking-auth-heading h2{font-size:20px}}

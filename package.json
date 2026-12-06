@@ -15,7 +15,8 @@
     "test:e2e": "playwright test",
     "prebuild": "node --test tests/care-assets.test.mjs",
     "test:staging": "playwright test --config=playwright.staging.config.ts",
-    "test:coverage": "node scripts/quality-audit.mjs"
+    "test:coverage": "node scripts/quality-audit.mjs",
+    "test:booking-auth": "playwright test --config=playwright.booking-auth.config.ts"
   },
   "dependencies": {
     "next": "^16.0.0",
