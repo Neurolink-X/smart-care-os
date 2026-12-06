@@ -28,7 +28,9 @@ export async function submitCareRequest(form:FormData){
     // A timeout can follow commit. Reconcile exact content; never blindly retry writes.
     let existing=null;try{const r=await account.client.from('care_requests').select('id,service_id,postal_code,shift,guardian_consent,address_id,requested_start,requested_end,care_need').eq('family_id',account.user.id).eq('idempotency_key',v.idempotencyKey).maybeSingle();existing=r.data;}catch{}
     if(sameDailyRequest(existing,row)){revalidatePath('/account');redirect('/account/requests?status=created');}
-    redirect((next??'/account/new-request?service='+v.serviceId)+'&status=failed&retry='+encodeURIComponent(v.idempotencyKey));
+    // Restore the resolved owned address, including an inline address saved before a failed write.
+    const retryPath=careDestination({service:v.serviceId,shift:pref.shift,day:form.get('date'),hour,hours:form.get('hours'),address:address.id,need:form.get('need')});
+    redirect((retryPath??'/account/new-request?service='+v.serviceId)+'&status=failed&retry='+encodeURIComponent(v.idempotencyKey));
   }
   revalidatePath('/account');redirect('/account/requests?status=created');
 }
