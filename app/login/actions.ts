@@ -17,3 +17,13 @@ export async function logout(){
  if(c){const {error}=await c.auth.signOut({scope:'local'});if(error)redirect('/login?status=logout_failed');}
  redirect('/login');
 }
+
+export async function googleLogin(f:FormData){
+ const next=safeCareDestination(f.get('next'));
+ if(process.env.CARE_GOOGLE_AUTH_ENABLED!=='true'||process.env.CARE_REGISTRATION_ENABLED!=='true')redirect(continuePath('/login',next,'google_unavailable'));
+ const c=await careClient();if(!c)redirect(continuePath('/login',next,'google_unavailable'));
+ const callback=new URL(continuePath('/auth/google/callback',next),'https://smart-care-os.vercel.app');
+ const {data,error}=await c.auth.signInWithOAuth({provider:'google',options:{redirectTo:callback.href,skipBrowserRedirect:true}});
+ if(error||!data.url)redirect(continuePath('/login',next,'google_unavailable'));
+ redirect(data.url);
+}
