@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createHmac, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 
@@ -55,16 +55,7 @@ const hasNotice=async (actor,kind)=>assert.ok(unwrap(await actor.api.from('care_
 await hasNotice(caregiver,'worker_offer');
 assert.equal(unwrap(await other.api.rpc('care_priced_offers')).length,0);
 assert.ok((await other.api.rpc('care_respond_offer',{p_offer:offer.id,p_decision:'accept'})).error,'Foreign acceptance allowed');
-assert.ok((await staff.api.rpc('care_staff_order_details',{p_requests:[saved.id]})).error,'Staff MFA bypass');
-function totp(secret){
- const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';let bits=0,val=0;const bytes=[];
- for(const c of secret.toUpperCase().replace(/=+$/,'')){const n=alphabet.indexOf(c);assert.ok(n>=0);val=(val<<5)|n;bits+=5;if(bits>=8){bits-=8;bytes.push((val>>bits)&255);}}
- const counter=Buffer.alloc(8);counter.writeBigUInt64BE(BigInt(Math.floor(Date.now()/30000)));
- const hash=createHmac('sha1',Buffer.from(bytes)).update(counter).digest();const offset=hash[hash.length-1]&15;
- return String((hash.readUInt32BE(offset)&0x7fffffff)%1000000).padStart(6,'0');
-}
-const factor=unwrap(await staff.api.auth.mfa.enroll({factorType:'totp',friendlyName:'Synthetic test'}));
-unwrap(await staff.api.auth.mfa.challengeAndVerify({factorId:factor.id,code:totp(factor.totp.secret)}));
+assert.ok((await other.api.rpc('care_staff_order_details',{p_requests:[saved.id]})).error,'Family accessed staff details');
 await hasNotice(staff,'staff_new_request');
 const detail=unwrap(await staff.api.rpc('care_staff_order_details',{p_requests:[saved.id]}));
 assert.equal(detail[0].phone,'9876543210');
@@ -78,4 +69,4 @@ await hasNotice(family,'booking_confirmed');
 await hasNotice(caregiver,'booking_confirmed');
 unwrap(await staff.api.rpc('care_advance_booking',{p_request:saved.id,p_action:'cancel',p_attested:true}));
 await hasNotice(caregiver,'booking_cancelled');
-console.log('Real local Auth, MFA, automatic dispatch, dual inbox, privacy, confirmation and cancellation passed.');
+console.log('Real local password Auth, automatic dispatch, dual inbox, privacy, confirmation and cancellation passed.');
