@@ -14,6 +14,8 @@ export async function register(f:FormData){
  if(!email||!password||f.get('adult')!=='on')redirect(continuePath('/register',next,'invalid'));
  const {data,error}=await c.auth.signUp({email,password,options:{emailRedirectTo:callback,data:{registration_intent:registrationIntent(next)}}});
  if(data.session){await c.auth.signOut({scope:'local'});redirect(continuePath('/register',next,'unavailable'));}
+ if(error?.status===429)redirect(continuePath('/register',next,'rate_limited'));
  if(isTransientAuth(error))redirect(continuePath('/register',next,'unavailable'));
+ if(error&&error.code!=='user_already_exists'&&error.code!=='email_exists')redirect(continuePath('/register',next,'invalid'));
  redirect(continuePath('/auth/verify',next,'sent'));
 }
