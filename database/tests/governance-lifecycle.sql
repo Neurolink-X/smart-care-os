@@ -123,4 +123,27 @@ do $$begin
  begin insert into public.caregiver_applications(caregiver_id,service_id) values(auth.uid(),'baby-care');raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
 end$$;
 reset role;
+
+-- Identity directory: include unverified and unassigned identities, deny forged and non-staff sessions.
+update auth.users set email='google-fixture@example.test',raw_user_meta_data='{"full_name":"Fixture Google User"}' where id='10000000-0000-4000-8000-000000000004';
+insert into auth.identities(user_id,provider) values ('10000000-0000-4000-8000-000000000004','google');
+do $begin
+ if has_function_privilege('anon','public.care_account_directory(text,integer)','EXECUTE') or has_function_privilege('anon','care_private.account_directory(text,integer)','EXECUTE') then raise exception 'Anonymous identity directory allowed';end if;
+end$;
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","session_id":"20000000-0000-4000-8000-000000000001","aal":"aal1"}',true);
+do $begin
+ if not exists(select 1 from public.care_account_directory('unassigned',0) where email='google-fixture@example.test' and 'google'=any(providers) and not email_verified and approval_status='unassigned') then raise exception 'Missing pre-onboarding identity';end if;
+ if not exists(select 1 from public.care_account_directory('approved',0) where role='super_admin') then raise exception 'Approved identity missing';end if;
+ begin perform public.care_account_directory('all',-1);raise exception 'UNEXPECTED';exception when invalid_parameter_value then null;end;
+end$;
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000003","session_id":"20000000-0000-4000-8000-000000000003","aal":"aal1"}',true);
+do $begin
+ begin perform public.care_account_directory('all',0);raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
+end$;
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","session_id":"20000000-0000-4000-8000-000000000003","aal":"aal1"}',true);
+do $begin
+ begin perform public.care_account_directory('all',0);raise exception 'UNEXPECTED';exception when insufficient_privilege then null;end;
+end$;
+reset role;
 rollback;
