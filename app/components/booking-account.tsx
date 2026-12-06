@@ -5,7 +5,7 @@ import {continuePath,safeCareDestination} from '../../lib/care-continuation.mjs'
 import {login} from '../login/actions';
 import {register} from '../register/actions';
 import PendingSubmit from './pending-submit';
-type Props={destination:string|null;valid:boolean;available:boolean;signedIn:boolean;nonCustomer:boolean;registrationAvailable:boolean;recoveryAvailable:boolean};
+type Props={destination:string|null;valid:boolean;available:boolean;bookingsOpen:boolean;signedIn:boolean;nonCustomer:boolean;registrationAvailable:boolean;recoveryAvailable:boolean};
 export default function BookingAccount(p:Props){
  const dialog=useRef<HTMLDialogElement>(null),trigger=useRef<HTMLButtonElement>(null);
  const [mode,setMode]=useState<'login'|'register'|null>(null);
@@ -18,6 +18,8 @@ export default function BookingAccount(p:Props){
  return <div className="booking-account-card" aria-labelledby="booking-account-heading">
  <h3 id="booking-account-heading">Where do you need care?</h3>
  {p.available&&p.valid&&next?<><p>{p.signedIn?'Select a saved address or add your service address and mobile number.':'Sign in or create an account to securely add your service address and contact number.'}</p>
+ {!p.bookingsOpen&&<p className="note" role="status">You can prepare your details now. Booking submission will be available after launch.</p>}
+ {!p.signedIn&&!p.registrationAvailable&&<p className="note">New customer registration is not open yet. Existing customers can sign in.</p>}
  <p className="booking-retained"><span aria-hidden="true">✓</span> Your selected care and schedule will be retained.</p>
  {p.signedIn?<Link className="primary" href={next} prefetch={false}>Continue to address →</Link>:<>
  <button type="button" className="primary" onClick={e=>open('login',e.currentTarget)}>Sign in &amp; continue</button>
@@ -36,6 +38,6 @@ export default function BookingAccount(p:Props){
  <div className="booking-auth-links">{mode==='login'?<>{p.registrationAvailable&&<button type="button" onClick={()=>setMode('register')}>New customer? Create account</button>}{p.recoveryAvailable&&<Link href={continuePath('/forgot-password',next)} prefetch={false}>Forgot password?</Link>}</>:<button type="button" onClick={()=>setMode('login')}>Already registered? Sign in</button>}{p.registrationAvailable&&<Link href={continuePath('/auth/verify',next)} prefetch={false}>Have an email verification code?</Link>}</div>
  </div>}
  </dialog></>}
- <p className="note">No booking is confirmed until you review and accept the quote.</p></>:<><p className="note">{p.nonCustomer?'Use a customer account for a care request.':'Preview only. Address and phone are collected securely when customer account and booking access opens.'}</p><p className="booking-retained">No request has been sent.</p></>}
+ <p className="note">No booking is confirmed until you review and accept the quote.</p></>:<><p className="note">{p.nonCustomer?'You are signed in as staff or a professional. Sign out from your account before using a separate customer account.':'Preview only. Address and phone are collected securely when customer account and booking access opens.'}</p>{p.nonCustomer&&<Link className="secondary-action" href="/account">Open my workspace</Link>}<p className="booking-retained">No request has been sent.</p></>}
  </div>;
 }
